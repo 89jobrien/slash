@@ -3,7 +3,10 @@ use crate::parser::errors::ParseError;
 
 pub fn parse(_input: &str) -> Result<Program, ParseError> {
     Ok(Program {
-        pipelines: vec![Pipeline],
+        pipelines: vec![Pipeline {
+            commands: vec![],
+            operator: None,
+        }],
     })
 }
 
