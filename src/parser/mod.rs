@@ -17,12 +17,12 @@ pub fn parse(input: &str) -> Result<Program, ParseError> {
         let token = tokens[i].as_str();
 
         if pipeline_closed && !is_and_or(token) {
-            return Err(ParseError::NotImplemented);
+            return Err(ParseError::InvalidRedirection);
         }
 
         if let Some(urgency) = parse_urgency(token) {
             if !commands.is_empty() || pending_urgency.is_some() {
-                return Err(ParseError::NotImplemented);
+                return Err(ParseError::InvalidBang);
             }
             pending_urgency = Some(urgency);
             i += 1;
@@ -31,7 +31,7 @@ pub fn parse(input: &str) -> Result<Program, ParseError> {
 
         if let Some(op) = parse_operator(token) {
             if commands.is_empty() {
-                return Err(ParseError::NotImplemented);
+                return Err(ParseError::MissingOperator);
             }
             match op {
                 Op::And | Op::Or => {
@@ -46,7 +46,7 @@ pub fn parse(input: &str) -> Result<Program, ParseError> {
                 Op::Pipe | Op::PipeErr => {
                     if let Some(last) = commands.last_mut() {
                         if last.pipe.is_some() {
-                            return Err(ParseError::NotImplemented);
+                            return Err(ParseError::MissingOperator);
                         }
                         last.pipe = Some(op);
                     }
@@ -58,14 +58,14 @@ pub fn parse(input: &str) -> Result<Program, ParseError> {
 
         if is_redirection(token) {
             if commands.is_empty() {
-                return Err(ParseError::NotImplemented);
+                return Err(ParseError::InvalidRedirection);
             }
             if i + 1 >= tokens.len() {
-                return Err(ParseError::NotImplemented);
+                return Err(ParseError::InvalidRedirection);
             }
             let target = tokens[i + 1].clone();
             if is_operator(&target) || is_redirection(&target) {
-                return Err(ParseError::NotImplemented);
+                return Err(ParseError::InvalidRedirection);
             }
             let redirect = if token == ">" {
                 Redirection::Truncate(target)
@@ -83,25 +83,25 @@ pub fn parse(input: &str) -> Result<Program, ParseError> {
         if !token.starts_with('/') {
             if let Some(last) = commands.last_mut() {
                 if pending_urgency.is_some() {
-                    return Err(ParseError::NotImplemented);
+                    return Err(ParseError::InvalidBang);
                 }
                 last.args.push(token.to_string());
                 i += 1;
                 continue;
             }
-            return Err(ParseError::NotImplemented);
+            return Err(ParseError::MissingOperator);
         }
 
         if let Some(last) = commands.last() {
             if last.pipe.is_none() {
-                return Err(ParseError::NotImplemented);
+                return Err(ParseError::MissingOperator);
             }
         }
 
         if token.chars().any(|c| c.is_ascii_digit()) {
             let test_id = parse_test_id(token);
             if test_id.is_none() {
-                return Err(ParseError::NotImplemented);
+                return Err(ParseError::InvalidDigits);
             }
         }
 
