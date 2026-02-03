@@ -9,3 +9,4 @@ pub fn parse(_input: &str) -> Result<Program, ParseError> {
 
 pub mod ast;
 pub mod errors;
+pub mod lexer;
