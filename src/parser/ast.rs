@@ -26,6 +26,7 @@ pub struct Command {
     pub urgency: Urgency,
     pub test_id: Option<u32>,
     pub redirect: Option<Redirection>,
+    pub pipe: Option<Op>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -61,6 +62,7 @@ impl Command {
             urgency: Urgency::None,
             test_id: None,
             redirect: None,
+            pipe: None,
         }
     }
 }
