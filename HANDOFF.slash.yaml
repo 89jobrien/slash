@@ -2,22 +2,22 @@ project: slash
 updated: 2026-04-11
 
 notes: >
-  Parser for a compact slash-command language. All core parsing features are
-  implemented; executor is stubbed with trait foundation. Open issues filed on
-  GitHub (#2–#19) cover remaining architectural work.
+  Cargo workspace with four crates: slash-lang (parser/AST), slash-lib (executor
+  types), slash-cmd (CLI stub), slash-testing (proptest strategies + harness).
+  80 tests passing. Parser validation hardened. Executor remains a stub.
 
 items:
   - id: SCL-001
     title: Implement executor — run commands and resolve pipe context
     description: >
-      The Execute trait and PipeValue/Context types are defined. Wire up real
-      execution: run commands, accumulate optional outputs into Context, pass
-      to terminal non-optional command as JSON.
+      The Execute trait and PipeValue/Context types are defined in crates/lib.
+      Wire up real execution: run commands, accumulate optional outputs into
+      Context, pass to terminal non-optional command as JSON.
     priority: P1
     status: open
     files:
-      - src/executor/mod.rs
-      - src/parser/ast.rs
+      - crates/lib/src/executor.rs
+      - crates/lang/src/parser/ast.rs
 
   - id: SCL-002
     title: Introduce Token enum — move classification into lexer
@@ -28,9 +28,9 @@ items:
     priority: P1
     status: open
     files:
-      - src/parser/lexer.rs
-      - src/parser/mod.rs
-      - src/parser/ast.rs
+      - crates/lang/src/parser/lexer.rs
+      - crates/lang/src/parser/mod.rs
+      - crates/lang/src/parser/ast.rs
 
   - id: SCL-003
     title: Add position/token context to ParseError variants
@@ -40,73 +40,61 @@ items:
     priority: P1
     status: open
     files:
-      - src/parser/errors.rs
-      - src/parser/mod.rs
+      - crates/lang/src/parser/errors.rs
+      - crates/lang/src/parser/mod.rs
 
   - id: SCL-004
     title: Fix parse_test_id byte-slice panic on non-ASCII input
     description: >
-      normalize.rs:29 uses &s[4..] after to_ascii_lowercase() comparison —
-      panics on non-ASCII token prefix. Replace with strip_prefix(). See issue #2.
+      Resolved in this session via get(4..) instead of &s[4..]. Proptest
+      confirmed no panic on arbitrary input.
     priority: P1
-    status: open
+    status: done
+    completed: 2026-04-11
     files:
-      - src/parser/normalize.rs
+      - crates/lang/src/parser/normalize.rs
 
   - id: SCL-005
     title: Fix urgency semantics — suffix not prefix (spec alignment)
-    description: >
-      Urgency is now parsed as a trailing suffix (/build!!) per spec.
-      Standalone ! tokens return InvalidBang.
     priority: P1
     status: done
     completed: 2026-04-11
     files:
-      - src/parser/suffixes.rs
-      - src/parser/mod.rs
-      - tests/urgency.rs
+      - crates/lang/src/parser/suffixes.rs
+      - crates/lang/src/parser/mod.rs
+      - crates/lang/tests/urgency.rs
 
   - id: SCL-006
     title: Add optional return type suffix (?)
-    description: >
-      /foo? marks a command as optional. Chaining optional commands pipes a
-      Context object (key=name, value=Option<output>) to the terminal
-      non-optional command.
     priority: P1
     status: done
     completed: 2026-04-11
     files:
-      - src/parser/ast.rs
-      - src/parser/suffixes.rs
-      - src/executor/mod.rs
-      - tests/optional.rs
+      - crates/lang/src/parser/ast.rs
+      - crates/lang/src/parser/suffixes.rs
+      - crates/lib/src/executor.rs
+      - crates/lang/tests/optional.rs
 
   - id: SCL-007
     title: Add verbosity suffix (+/-)
-    description: >
-      /build+ = verbose, /build- = quiet, multiple +/- = levels. verbosity: i8
-      on Command (0 = default).
     priority: P1
     status: done
     completed: 2026-04-11
     files:
-      - src/parser/ast.rs
-      - src/parser/suffixes.rs
-      - tests/verbosity.rs
+      - crates/lang/src/parser/ast.rs
+      - crates/lang/src/parser/suffixes.rs
+      - crates/lang/tests/verbosity.rs
 
   - id: SCL-008
     title: Replace shell-style args with builder-chain syntax
-    description: >
-      /build.flag(val) replaces /build --flag=val. Args are embedded in the
-      command token. Arg struct with name/value added to AST.
     priority: P1
     status: done
     completed: 2026-04-11
     files:
-      - src/parser/ast.rs
-      - src/parser/chain.rs
-      - src/parser/mod.rs
-      - tests/chain.rs
+      - crates/lang/src/parser/ast.rs
+      - crates/lang/src/parser/chain.rs
+      - crates/lang/src/parser/mod.rs
+      - crates/lang/tests/chain.rs
 
   - id: SCL-009
     title: Add Display / thiserror to ParseError
@@ -116,8 +104,8 @@ items:
     priority: P2
     status: open
     files:
-      - src/parser/errors.rs
-      - Cargo.toml
+      - crates/lang/src/parser/errors.rs
+      - crates/lang/Cargo.toml
 
   - id: SCL-010
     title: End-to-end content assertions in parser tests
@@ -127,9 +115,32 @@ items:
     priority: P2
     status: open
     files:
-      - tests/
+      - crates/lang/tests/
+
+  - id: SCL-011
+    title: Add README.md, LICENSE-APACHE, and complete package metadata
+    description: >
+      LICENSE-MIT written. LICENSE-APACHE and README.md still needed before
+      crates.io publish. All four crates need readme/documentation fields.
+    priority: P2
+    status: open
+    files:
+      - README.md
+      - LICENSE-APACHE
+      - crates/lang/Cargo.toml
+      - crates/lib/Cargo.toml
+      - crates/testing/Cargo.toml
+      - crates/cmd/Cargo.toml
 
 log:
+  - date: 2026-04-11
+    summary: >
+      Restructured as Cargo workspace (slash-lang, slash-lib, slash-cmd,
+      slash-testing); hardened parser validation (unmatched parens, ?? suffix,
+      i8 overflow in verbosity, internal slash in normalize); added 45-property
+      proptest suite with profile harness (quick/default/thorough/ci);
+      proptest found and fixed 3 real bugs
+    commits: [f40c37a, aad1048]
   - date: 2026-04-11
     summary: >
       Fixed crate rename slash-command-language → slash, updated all test imports,
