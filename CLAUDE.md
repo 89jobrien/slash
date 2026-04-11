@@ -58,6 +58,23 @@ them. Redirection (`>`, `>>`) is stored on the final command in a pipeline only.
 - Urgency prefix (`!`, `!!`, `!!!`) must appear immediately before the first command in a pipeline; placing it
   before the second command in a pipeline is invalid.
 
+## Optional Commands and Pipe Context
+
+`/foo?` marks a command as optional — its return value may be absent. When optional commands are chained with
+`|`, the executor accumulates their outputs into a `Context` object (key = command name, value = `Option<String>`)
+and passes it as JSON to the first non-optional command at the end of the chain:
+
+```text
+/foo? | /bar? | /baz
+  │        │       └── receives Context { "foo": Option<..>, "bar": Option<..> }
+  │        └────────── contributes ("bar", Option<output>) to Context
+  └─────────────────── contributes ("foo", Option<output>) to Context
+```
+
+A non-optional command in the middle of a pipe receives raw `Bytes` (stdout), not a `Context`. The executor
+types are defined in `src/executor/mod.rs`: `PipeValue` (either `Bytes` or `Context`), `Context`, and the
+`Execute` trait.
+
 ## Current Status
 
 The executor (`src/executor/mod.rs`) is a stub that always returns `0`. All tests in `executor_semantics.rs`

@@ -1,5 +1,5 @@
-use slash_command_language::parser::ast::Priority;
-use slash_command_language::parser::priority::infer_priority;
+use slash::parser::ast::Priority;
+use slash::parser::priority::infer_priority;
 
 #[test]
 fn priority_mapping_by_shape() {

@@ -1,4 +1,4 @@
-use slash_command_language::parser::parse;
+use slash::parser::parse;
 
 #[test]
 fn parses_pipelines_and_ops() {

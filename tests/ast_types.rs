@@ -1,4 +1,4 @@
-use slash_command_language::parser::ast::{Command, Op, Pipeline, Program};
+use slash::parser::ast::{Command, Op, Pipeline, Program};
 
 #[test]
 fn ast_structs_exist() {

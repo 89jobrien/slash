@@ -18,12 +18,20 @@ pub enum Op {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct Arg {
+    pub name: String,
+    pub value: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct Command {
     pub raw: String,
     pub name: String,
-    pub args: Vec<String>,
+    pub args: Vec<Arg>,
     pub priority: Priority,
     pub urgency: Urgency,
+    pub verbosity: i8,
+    pub optional: bool,
     pub test_id: Option<u32>,
     pub redirect: Option<Redirection>,
     pub pipe: Option<Op>,
@@ -60,6 +68,8 @@ impl Command {
             args: vec![],
             priority: Priority::Low,
             urgency: Urgency::None,
+            verbosity: 0,
+            optional: false,
             test_id: None,
             redirect: None,
             pipe: None,

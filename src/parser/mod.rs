@@ -1,9 +1,11 @@
 use crate::parser::ast::{Command, Op, Pipeline, Program, Redirection};
+use crate::parser::chain::parse_builder_chain;
 use crate::parser::errors::ParseError;
 use crate::parser::lexer::lex;
-use crate::parser::normalize::{normalize_name, parse_test_id};
+use crate::parser::normalize::parse_test_id;
+use crate::parser::normalize::normalize_name;
 use crate::parser::priority::infer_priority;
-use crate::parser::urgency::strip_urgency;
+use crate::parser::suffixes::{strip_optional, strip_urgency, strip_verbosity};
 
 pub fn parse(input: &str) -> Result<Program, ParseError> {
     let tokens = lex(input)?;
@@ -75,12 +77,11 @@ pub fn parse(input: &str) -> Result<Program, ParseError> {
         }
 
         if !token.starts_with('/') {
-            if let Some(last) = commands.last_mut() {
-                last.args.push(token.to_string());
-                i += 1;
-                continue;
-            }
-            return Err(ParseError::MissingOperator);
+            return Err(if token.starts_with('!') {
+                ParseError::InvalidBang
+            } else {
+                ParseError::MissingOperator
+            });
         }
 
         if let Some(last) = commands.last() {
@@ -89,21 +90,29 @@ pub fn parse(input: &str) -> Result<Program, ParseError> {
             }
         }
 
-        // Strip urgency suffix before validation and normalization
-        let (bare_token, urgency) = strip_urgency(token).ok_or(ParseError::InvalidBang)?;
+        // Strip suffixes outer → inner: urgency(!), verbosity(+/-), optional(?)
+        let (after_urgency, urgency) = strip_urgency(token).ok_or(ParseError::InvalidBang)?;
+        let (after_verbosity, verbosity) = strip_verbosity(after_urgency);
+        let (bare_token, optional) = strip_optional(after_verbosity);
 
-        if bare_token.chars().any(|c| c.is_ascii_digit()) {
-            if parse_test_id(bare_token).is_none() {
+        // Split command name from builder chain: `/build.flag(val)` → ("build", [Arg{...}])
+        let (cmd_raw, args) = parse_builder_chain(bare_token);
+
+        if cmd_raw.chars().any(|c| c.is_ascii_digit()) {
+            if parse_test_id(&cmd_raw).is_none() {
                 return Err(ParseError::InvalidDigits);
             }
         }
 
-        let name = normalize_name(bare_token);
-        let test_id = parse_test_id(bare_token);
+        let name = normalize_name(&cmd_raw);
+        let test_id = parse_test_id(&cmd_raw);
         let mut cmd = Command::new(name);
         cmd.raw = token.to_string();
-        cmd.priority = infer_priority(bare_token);
+        cmd.priority = infer_priority(&cmd_raw);
         cmd.urgency = urgency;
+        cmd.verbosity = verbosity;
+        cmd.optional = optional;
+        cmd.args = args;
         cmd.test_id = test_id;
         commands.push(cmd);
         pipeline_closed = false;
@@ -143,8 +152,9 @@ fn parse_operator(token: &str) -> Option<Op> {
 }
 
 pub mod ast;
+pub mod chain;
 pub mod errors;
 pub mod lexer;
 pub mod normalize;
 pub mod priority;
-pub mod urgency;
+pub mod suffixes;

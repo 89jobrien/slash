@@ -1,5 +1,5 @@
-use slash_command_language::parser::ast::Urgency;
-use slash_command_language::parser::urgency::strip_urgency;
+use slash::parser::ast::Urgency;
+use slash::parser::suffixes::strip_urgency;
 
 #[test]
 fn urgency_from_bang_suffix() {

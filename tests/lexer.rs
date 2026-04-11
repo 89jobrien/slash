@@ -1,4 +1,4 @@
-use slash_command_language::parser::lexer::lex;
+use slash::parser::lexer::lex;
 
 #[test]
 fn splits_on_whitespace_only() {
