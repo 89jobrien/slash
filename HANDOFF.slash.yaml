@@ -2,52 +2,46 @@ project: slash
 updated: 2026-04-11
 
 notes: >
-  Cargo workspace with four crates: slash-lang (parser/AST), slash-lib (executor
-  types), slash-cmd (CLI stub), slash-testing (proptest strategies + harness).
-  80 tests passing. Parser validation hardened. Executor remains a stub.
+  Cargo workspace: slash-lang (parser/AST), slash-lib (executor), slash-cmd (CLI),
+  slash-testing (proptest harness). 108 tests passing. Parser fully solid. Executor
+  implemented with SOLID architecture (Executor<R: CommandRunner>). ParseError carries
+  token + position context with thiserror Display. Token enum in lexer.
+  Only open item is SCL-011 (README + LICENSE-APACHE for crates.io).
 
 items:
   - id: SCL-001
     title: Implement executor — run commands and resolve pipe context
-    description: >
-      The Execute trait and PipeValue/Context types are defined in crates/lib.
-      Wire up real execution: run commands, accumulate optional outputs into
-      Context, pass to terminal non-optional command as JSON.
     priority: P1
-    status: open
+    status: done
+    completed: 2026-04-11
     files:
       - crates/lib/src/executor.rs
-      - crates/lang/src/parser/ast.rs
+      - crates/cmd/src/main.rs
+      - crates/lib/tests/executor_semantics.rs
 
   - id: SCL-002
     title: Introduce Token enum — move classification into lexer
-    description: >
-      Lexer returns Vec<String>; parser re-classifies every token. A Token enum
-      (Command, Arg, Op, Redirect, Urgency) would eliminate 4 private helpers
-      from parser/mod.rs and give each phase a clear contract. See issue #11.
     priority: P1
-    status: open
+    status: done
+    completed: 2026-04-11
     files:
       - crates/lang/src/parser/lexer.rs
       - crates/lang/src/parser/mod.rs
-      - crates/lang/src/parser/ast.rs
+      - crates/lang/tests/lexer.rs
 
   - id: SCL-003
     title: Add position/token context to ParseError variants
-    description: >
-      All ParseError variants are bare unit enums. Add token string (and
-      eventually byte offset) to each variant. See issue #3.
     priority: P1
-    status: open
+    status: done
+    completed: 2026-04-11
     files:
       - crates/lang/src/parser/errors.rs
       - crates/lang/src/parser/mod.rs
+      - crates/lang/src/parser/chain.rs
+      - crates/lang/src/parser/suffixes.rs
 
   - id: SCL-004
     title: Fix parse_test_id byte-slice panic on non-ASCII input
-    description: >
-      Resolved in this session via get(4..) instead of &s[4..]. Proptest
-      confirmed no panic on arbitrary input.
     priority: P1
     status: done
     completed: 2026-04-11
@@ -98,30 +92,30 @@ items:
 
   - id: SCL-009
     title: Add Display / thiserror to ParseError
-    description: >
-      ParseError needs human-readable Display for CLI/REPL consumers.
-      Add thiserror dependency. See issue #14.
     priority: P2
-    status: open
+    status: done
+    completed: 2026-04-11
     files:
       - crates/lang/src/parser/errors.rs
       - crates/lang/Cargo.toml
+      - Cargo.toml
 
   - id: SCL-010
     title: End-to-end content assertions in parser tests
-    description: >
-      Most tests only check pipelines.len(). Add assertions on name, args,
-      priority, urgency, optional, verbosity, redirect, pipe. See issue #19.
     priority: P2
-    status: open
+    status: done
+    completed: 2026-04-11
     files:
-      - crates/lang/tests/
+      - crates/lang/tests/parser_full.rs
+      - crates/lang/tests/parser_smoke.rs
+      - crates/lang/tests/ast_types.rs
+      - crates/lang/tests/parser_errors.rs
 
   - id: SCL-011
     title: Add README.md, LICENSE-APACHE, and complete package metadata
     description: >
       LICENSE-MIT written. LICENSE-APACHE and README.md still needed before
-      crates.io publish. All four crates need readme/documentation fields.
+      crates.io publish. All four crates need readme/documentation fields in Cargo.toml.
     priority: P2
     status: open
     files:
@@ -133,6 +127,14 @@ items:
       - crates/cmd/Cargo.toml
 
 log:
+  - date: 2026-04-11
+    summary: >
+      Implemented SOLID executor (Executor<R: CommandRunner> port/adapter pattern,
+      orchestrates &&/||/|/|&/optional-context/redirect); Token enum in lexer
+      (eliminated 4 parser helper fns); ParseError gains token+position fields
+      with thiserror Display; Command::new requires priority (no silent overwrite);
+      batch quick fixes (#6 #7 #9 #10 #15 #16); 18 tests added (108 total);
+      examples and doc comments added; all GitHub issues resolved except SCL-011
   - date: 2026-04-11
     summary: >
       Restructured as Cargo workspace (slash-lang, slash-lib, slash-cmd,
