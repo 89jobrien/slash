@@ -3,7 +3,7 @@ pub fn normalize_name(raw: &str) -> String {
     let mut out = String::new();
     let mut prev_lower = false;
     for ch in s.chars() {
-        if ch == '_' || ch == '-' || ch == '.' {
+        if ch == '_' || ch == '-' || ch == '.' || ch == '/' {
             prev_lower = false;
             continue;
         }
@@ -26,8 +26,8 @@ pub fn parse_test_id(raw: &str) -> Option<u32> {
     if !s.to_ascii_lowercase().starts_with("test") {
         return None;
     }
-    let tail = &s[4..];
-    let digits = tail.trim_start_matches(|c: char| c == '-' || c == '_');
+    let tail = s.get(4..)?;
+    let digits = tail.trim_start_matches(['-', '_']);
     if digits.is_empty() {
         return None;
     }

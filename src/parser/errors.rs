@@ -5,4 +5,8 @@ pub enum ParseError {
     InvalidDigits,
     MissingOperator,
     InvalidRedirection,
+    /// Malformed builder-chain syntax (e.g. unmatched parentheses).
+    MalformedChain,
+    /// Invalid suffix combination (e.g. `??`).
+    InvalidSuffix,
 }

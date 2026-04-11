@@ -1,12 +1,18 @@
 use slash::parser::parse;
 use slash::parser::ast::Urgency;
+use slash::parser::errors::ParseError;
 use slash::parser::suffixes::strip_optional;
 
 #[test]
 fn strip_optional_suffix() {
-    assert_eq!(strip_optional("/foo?"), ("/foo", true));
-    assert_eq!(strip_optional("/foo"), ("/foo", false));
-    assert_eq!(strip_optional("/foo??"), ("/foo??", false)); // double ? is not optional
+    assert_eq!(strip_optional("/foo?"), Ok(("/foo", true)));
+    assert_eq!(strip_optional("/foo"), Ok(("/foo", false)));
+    assert_eq!(strip_optional("/foo??"), Err(ParseError::InvalidSuffix));
+}
+
+#[test]
+fn double_optional_is_parse_error() {
+    assert_eq!(parse("/foo??"), Err(ParseError::InvalidSuffix));
 }
 
 #[test]

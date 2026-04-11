@@ -1,6 +1,5 @@
-project: slash-command-language
-updated: 2026-04-11
 project: slash
+updated: 2026-04-11
 
 notes: >
   Parser for a compact slash-command language. All core parsing features are

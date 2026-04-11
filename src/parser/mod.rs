@@ -93,15 +93,13 @@ pub fn parse(input: &str) -> Result<Program, ParseError> {
         // Strip suffixes outer → inner: urgency(!), verbosity(+/-), optional(?)
         let (after_urgency, urgency) = strip_urgency(token).ok_or(ParseError::InvalidBang)?;
         let (after_verbosity, verbosity) = strip_verbosity(after_urgency);
-        let (bare_token, optional) = strip_optional(after_verbosity);
+        let (bare_token, optional) = strip_optional(after_verbosity)?;
 
         // Split command name from builder chain: `/build.flag(val)` → ("build", [Arg{...}])
-        let (cmd_raw, args) = parse_builder_chain(bare_token);
+        let (cmd_raw, args) = parse_builder_chain(bare_token)?;
 
-        if cmd_raw.chars().any(|c| c.is_ascii_digit()) {
-            if parse_test_id(&cmd_raw).is_none() {
-                return Err(ParseError::InvalidDigits);
-            }
+        if cmd_raw.chars().any(|c| c.is_ascii_digit()) && parse_test_id(&cmd_raw).is_none() {
+            return Err(ParseError::InvalidDigits);
         }
 
         let name = normalize_name(&cmd_raw);
