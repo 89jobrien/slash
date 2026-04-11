@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use crate::parser::ast::Program;
+use slash_lang::parser::ast::Program;
 
 /// Accumulated context passed through a pipe chain of optional commands.
 /// Each key is the command name; `None` means the command produced no output.

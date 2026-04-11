@@ -1,6 +1,6 @@
-use slash::executor::{Execute, ExecutionError, PipeValue};
-use slash::parser::ast::Program;
-use slash::parser::parse;
+use slash_lib::executor::{Execute, ExecutionError, PipeValue};
+use slash_lib::parser::ast::Program;
+use slash_lib::parser::parse;
 
 struct StubExecutor;
 

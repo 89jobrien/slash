@@ -1,12 +1,11 @@
-mod common;
 
 use proptest::prelude::*;
-use slash::parser::ast::{Priority, Urgency};
-use slash::parser::errors::ParseError;
-use slash::parser::normalize::{normalize_name, parse_test_id};
-use slash::parser::parse;
-use slash::parser::priority::infer_priority;
-use slash::parser::suffixes::{strip_optional, strip_urgency, strip_verbosity};
+use slash_lang::parser::ast::{Priority, Urgency};
+use slash_lang::parser::errors::ParseError;
+use slash_lang::parser::normalize::{normalize_name, parse_test_id};
+use slash_lang::parser::parse;
+use slash_lang::parser::priority::infer_priority;
+use slash_lang::parser::suffixes::{strip_optional, strip_urgency, strip_verbosity};
 
 // ---------------------------------------------------------------------------
 // Strategies
@@ -54,7 +53,7 @@ fn valid_command_token() -> impl Strategy<Value = String> {
 // ---------------------------------------------------------------------------
 
 proptest! {
-    #![proptest_config(common::config())]
+    #![proptest_config(slash_testing::config())]
     /// strip_urgency never panics and returns None only for 4+ bangs.
     #[test]
     fn strip_urgency_no_panic(s in ".*") {
@@ -98,7 +97,7 @@ proptest! {
 // ---------------------------------------------------------------------------
 
 proptest! {
-    #![proptest_config(common::config())]
+    #![proptest_config(slash_testing::config())]
     /// strip_verbosity never panics.
     #[test]
     fn strip_verbosity_no_panic(s in ".*") {
@@ -127,7 +126,7 @@ proptest! {
 // ---------------------------------------------------------------------------
 
 proptest! {
-    #![proptest_config(common::config())]
+    #![proptest_config(slash_testing::config())]
     /// strip_optional never panics.
     #[test]
     fn strip_optional_no_panic(s in ".*") {
@@ -159,7 +158,7 @@ proptest! {
 // ---------------------------------------------------------------------------
 
 proptest! {
-    #![proptest_config(common::config())]
+    #![proptest_config(slash_testing::config())]
     /// parse_test_id never panics on arbitrary input.
     #[test]
     fn parse_test_id_no_panic(s in ".*") {
@@ -187,7 +186,7 @@ proptest! {
 // ---------------------------------------------------------------------------
 
 proptest! {
-    #![proptest_config(common::config())]
+    #![proptest_config(slash_testing::config())]
     /// A well-formed single command token always parses successfully, and the
     /// resulting command has a non-empty name.
     #[test]
@@ -240,7 +239,7 @@ proptest! {
 // ---------------------------------------------------------------------------
 
 proptest! {
-    #![proptest_config(common::config())]
+    #![proptest_config(slash_testing::config())]
     /// normalize_name never panics.
     #[test]
     fn normalize_name_no_panic(s in ".*") {
@@ -291,7 +290,7 @@ proptest! {
 // ---------------------------------------------------------------------------
 
 proptest! {
-    #![proptest_config(common::config())]
+    #![proptest_config(slash_testing::config())]
     /// strip_verbosity with a large number of +/- chars must not overflow i8.
     /// The level should be clamped or the count should never exceed i8::MAX.
     #[test]
@@ -317,7 +316,7 @@ proptest! {
 // ---------------------------------------------------------------------------
 
 proptest! {
-    #![proptest_config(common::config())]
+    #![proptest_config(slash_testing::config())]
     /// infer_priority never panics.
     #[test]
     fn infer_priority_no_panic(s in ".*") {
@@ -383,7 +382,7 @@ proptest! {
 // ---------------------------------------------------------------------------
 
 proptest! {
-    #![proptest_config(common::config())]
+    #![proptest_config(slash_testing::config())]
     /// A single valid command always yields exactly 1 pipeline with 1 command.
     #[test]
     fn single_command_yields_one_pipeline_one_command(token in valid_command_token()) {
@@ -416,7 +415,7 @@ proptest! {
         a in "[a-z]{1,10}",
         b in "[a-z]{1,10}",
     ) {
-        use slash::parser::ast::Op;
+        use slash_lang::parser::ast::Op;
         let input = format!("/{} && /{}", a, b);
         let prog = parse(&input).unwrap();
         prop_assert_eq!(prog.pipelines.len(), 2);
@@ -439,7 +438,7 @@ proptest! {
 // ---------------------------------------------------------------------------
 
 proptest! {
-    #![proptest_config(common::config())]
+    #![proptest_config(slash_testing::config())]
 
     /// parse() must never panic — only return Ok or Err — on any string.
     #[test]
@@ -465,12 +464,12 @@ proptest! {
 // ---------------------------------------------------------------------------
 
 proptest! {
-    #![proptest_config(common::config())]
+    #![proptest_config(slash_testing::config())]
 
     /// lex() never panics and always returns Ok.
     #[test]
     fn lex_never_panics(s in ".*") {
-        use slash::parser::lexer::lex;
+        use slash_lang::parser::lexer::lex;
         let result = lex(&s);
         prop_assert!(result.is_ok());
     }
@@ -478,7 +477,7 @@ proptest! {
     /// lex() token count equals the number of whitespace-separated words.
     #[test]
     fn lex_token_count_matches_words(s in "[a-zA-Z0-9/!?+.()_-]{0,10}([ \t][a-zA-Z0-9/!?+.()_-]{0,10}){0,5}") {
-        use slash::parser::lexer::lex;
+        use slash_lang::parser::lexer::lex;
         let tokens = lex(&s).unwrap();
         let expected = s.split_whitespace().count();
         prop_assert_eq!(tokens.len(), expected, "input={:?}", s);
@@ -490,7 +489,7 @@ proptest! {
     #[test]
     fn lex_no_whitespace_gives_one_token(s in "[!-~]{1,30}") {
         // [!-~] is printable ASCII 0x21..=0x7E — no whitespace of any kind
-        use slash::parser::lexer::lex;
+        use slash_lang::parser::lexer::lex;
         let tokens = lex(&s).unwrap();
         prop_assert_eq!(tokens.len(), 1, "input={:?}", s);
     }
@@ -498,7 +497,7 @@ proptest! {
     /// lex() tokens preserve content: joining them with spaces and re-lexing gives the same result.
     #[test]
     fn lex_roundtrip(s in "[a-zA-Z0-9/!?+.()_-]{0,10}([ \t][a-zA-Z0-9/!?+.()_-]{0,10}){0,5}") {
-        use slash::parser::lexer::lex;
+        use slash_lang::parser::lexer::lex;
         let tokens = lex(&s).unwrap();
         let rejoined = tokens.join(" ");
         let tokens2 = lex(&rejoined).unwrap();
@@ -511,7 +510,7 @@ proptest! {
 // ---------------------------------------------------------------------------
 
 proptest! {
-    #![proptest_config(common::config())]
+    #![proptest_config(slash_testing::config())]
 
     /// infer_priority(normalize_name(x)) is always Low — normalized output is
     /// all-lowercase alphanumeric (no uppercase, no separators), so it can only
@@ -534,7 +533,7 @@ proptest! {
 // ---------------------------------------------------------------------------
 
 proptest! {
-    #![proptest_config(common::config())]
+    #![proptest_config(slash_testing::config())]
 
     /// If parse_test_id returns Some, then normalize_name must start with "test".
     #[test]
@@ -567,7 +566,7 @@ proptest! {
 // ---------------------------------------------------------------------------
 
 proptest! {
-    #![proptest_config(common::config())]
+    #![proptest_config(slash_testing::config())]
 
     /// For any Ok parse result: every pipeline has ≥1 command, every command
     /// has a non-empty raw field, and the final pipeline has no operator.
@@ -621,7 +620,7 @@ proptest! {
 // ---------------------------------------------------------------------------
 
 proptest! {
-    #![proptest_config(common::config())]
+    #![proptest_config(slash_testing::config())]
 
     /// Inserting a key and reading it back always returns the inserted value.
     #[test]
@@ -629,7 +628,7 @@ proptest! {
         key   in "[a-z]{1,16}",
         value in proptest::option::of("[a-z0-9]{0,32}"),
     ) {
-        use slash::executor::Context;
+        use slash_lib::executor::Context;
         let mut ctx = Context::new();
         ctx.insert(key.clone(), value.clone());
         prop_assert_eq!(ctx.values.get(&key), Some(&value));
@@ -642,7 +641,7 @@ proptest! {
         first  in proptest::option::of("[a-z]{1,8}"),
         second in proptest::option::of("[a-z]{1,8}"),
     ) {
-        use slash::executor::Context;
+        use slash_lib::executor::Context;
         let mut ctx = Context::new();
         ctx.insert(key.clone(), first);
         ctx.insert(key.clone(), second.clone());
@@ -654,7 +653,7 @@ proptest! {
     fn context_size_matches_distinct_keys(
         keys in proptest::collection::hash_set("[a-z]{1,8}", 1..=8),
     ) {
-        use slash::executor::Context;
+        use slash_lib::executor::Context;
         let mut ctx = Context::new();
         for k in &keys {
             ctx.insert(k.clone(), None);

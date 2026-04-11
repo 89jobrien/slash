@@ -1,7 +1,7 @@
-use slash::parser::parse;
-use slash::parser::ast::Urgency;
-use slash::parser::errors::ParseError;
-use slash::parser::suffixes::strip_optional;
+use slash_lang::parser::parse;
+use slash_lang::parser::ast::Urgency;
+use slash_lang::parser::errors::ParseError;
+use slash_lang::parser::suffixes::strip_optional;
 
 #[test]
 fn strip_optional_suffix() {

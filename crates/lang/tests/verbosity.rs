@@ -1,5 +1,5 @@
-use slash::parser::parse;
-use slash::parser::suffixes::strip_verbosity;
+use slash_lang::parser::parse;
+use slash_lang::parser::suffixes::strip_verbosity;
 
 #[test]
 fn strip_verbosity_plus() {
@@ -41,5 +41,5 @@ fn verbosity_with_urgency_and_optional() {
     assert_eq!(cmd.name, "build");
     assert!(cmd.optional);
     assert_eq!(cmd.verbosity, 1);
-    assert_eq!(cmd.urgency, slash::parser::ast::Urgency::Medium);
+    assert_eq!(cmd.urgency, slash_lang::parser::ast::Urgency::Medium);
 }

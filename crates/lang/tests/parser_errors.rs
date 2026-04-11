@@ -1,4 +1,4 @@
-use slash::parser::parse;
+use slash_lang::parser::parse;
 
 #[test]
 fn invalid_bang_position() {

@@ -382,10 +382,35 @@ dependencies = [
 ]
 
 [[package]]
-name = "slash"
+name = "slash-cmd"
+version = "0.1.0"
+dependencies = [
+ "slash-lib",
+]
+
+[[package]]
+name = "slash-lang"
 version = "0.1.0"
 dependencies = [
  "proptest",
+ "slash-testing",
+]
+
+[[package]]
+name = "slash-lib"
+version = "0.1.0"
+dependencies = [
+ "slash-lang",
+ "slash-testing",
+]
+
+[[package]]
+name = "slash-testing"
+version = "0.1.0"
+dependencies = [
+ "proptest",
+ "slash-lang",
+ "slash-lib",
 ]
 
 [[package]]

@@ -1,0 +1,17 @@
+[package]
+name = "slash-cmd"
+version = "0.1.0"
+edition = "2021"
+description = "CLI for the slash-command language"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/89jobrien/slash"
+keywords = ["cli", "slash", "command", "dsl"]
+categories = ["command-line-utilities"]
+rust-version = "1.70"
+
+[[bin]]
+name = "slash"
+path = "src/main.rs"
+
+[dependencies]
+slash-lib = { path = "../lib" }

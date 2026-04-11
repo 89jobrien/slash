@@ -1,0 +1,16 @@
+[package]
+name = "slash-lib"
+version = "0.1.0"
+edition = "2021"
+description = "Executor types and high-level API for the slash-command language"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/89jobrien/slash"
+keywords = ["parser", "slash", "command", "dsl", "executor"]
+categories = ["parsing"]
+rust-version = "1.70"
+
+[dependencies]
+slash-lang = { workspace = true }
+
+[dev-dependencies]
+slash-testing = { workspace = true }

@@ -1,4 +1,4 @@
-use slash::parser::normalize::{normalize_name, parse_test_id};
+use slash_lang::parser::normalize::{normalize_name, parse_test_id};
 
 #[test]
 fn normalize_across_case_and_separators() {

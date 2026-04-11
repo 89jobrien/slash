@@ -1,6 +1,6 @@
-use slash::parser::ast::{Arg, Priority, Urgency};
-use slash::parser::errors::ParseError;
-use slash::parser::parse;
+use slash_lang::parser::ast::{Arg, Priority, Urgency};
+use slash_lang::parser::errors::ParseError;
+use slash_lang::parser::parse;
 
 fn arg(name: &str, value: Option<&str>) -> Arg {
     Arg { name: name.to_string(), value: value.map(str::to_string) }
