@@ -1,15 +1,14 @@
-use crate::parser::ast::{Command, Op, Pipeline, Program, Redirection, Urgency};
+use crate::parser::ast::{Command, Op, Pipeline, Program, Redirection};
 use crate::parser::errors::ParseError;
 use crate::parser::lexer::lex;
 use crate::parser::normalize::{normalize_name, parse_test_id};
 use crate::parser::priority::infer_priority;
-use crate::parser::urgency::parse_urgency;
+use crate::parser::urgency::strip_urgency;
 
 pub fn parse(input: &str) -> Result<Program, ParseError> {
     let tokens = lex(input)?;
     let mut pipelines: Vec<Pipeline> = Vec::new();
     let mut commands: Vec<Command> = Vec::new();
-    let mut pending_urgency: Option<Urgency> = None;
     let mut pipeline_closed = false;
 
     let mut i = 0;
@@ -20,13 +19,9 @@ pub fn parse(input: &str) -> Result<Program, ParseError> {
             return Err(ParseError::InvalidRedirection);
         }
 
-        if let Some(urgency) = parse_urgency(token) {
-            if !commands.is_empty() || pending_urgency.is_some() {
-                return Err(ParseError::InvalidBang);
-            }
-            pending_urgency = Some(urgency);
-            i += 1;
-            continue;
+        // Standalone urgency tokens are invalid — urgency is a suffix on the command token
+        if matches!(token, "!" | "!!" | "!!!") {
+            return Err(ParseError::InvalidBang);
         }
 
         if let Some(op) = parse_operator(token) {
@@ -40,7 +35,6 @@ pub fn parse(input: &str) -> Result<Program, ParseError> {
                         operator: Some(op),
                     });
                     commands = Vec::new();
-                    pending_urgency = None;
                     pipeline_closed = false;
                 }
                 Op::Pipe | Op::PipeErr => {
@@ -82,9 +76,6 @@ pub fn parse(input: &str) -> Result<Program, ParseError> {
 
         if !token.starts_with('/') {
             if let Some(last) = commands.last_mut() {
-                if pending_urgency.is_some() {
-                    return Err(ParseError::InvalidBang);
-                }
                 last.args.push(token.to_string());
                 i += 1;
                 continue;
@@ -98,19 +89,21 @@ pub fn parse(input: &str) -> Result<Program, ParseError> {
             }
         }
 
-        if token.chars().any(|c| c.is_ascii_digit()) {
-            let test_id = parse_test_id(token);
-            if test_id.is_none() {
+        // Strip urgency suffix before validation and normalization
+        let (bare_token, urgency) = strip_urgency(token).ok_or(ParseError::InvalidBang)?;
+
+        if bare_token.chars().any(|c| c.is_ascii_digit()) {
+            if parse_test_id(bare_token).is_none() {
                 return Err(ParseError::InvalidDigits);
             }
         }
 
-        let name = normalize_name(token);
-        let test_id = parse_test_id(token);
+        let name = normalize_name(bare_token);
+        let test_id = parse_test_id(bare_token);
         let mut cmd = Command::new(name);
         cmd.raw = token.to_string();
-        cmd.priority = infer_priority(token);
-        cmd.urgency = pending_urgency.take().unwrap_or(Urgency::None);
+        cmd.priority = infer_priority(bare_token);
+        cmd.urgency = urgency;
         cmd.test_id = test_id;
         commands.push(cmd);
         pipeline_closed = false;

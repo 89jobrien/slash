@@ -2,7 +2,7 @@ use slash_command_language::parser::parse;
 
 #[test]
 fn parses_pipelines_and_ops() {
-    let input = "!! /A | /b && /c || /d";
+    let input = "/A!! | /b && /c || /d";
     let ast = parse(input).expect("parse should succeed");
     assert_eq!(ast.pipelines.len(), 3);
 }

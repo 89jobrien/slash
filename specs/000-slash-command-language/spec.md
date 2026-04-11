@@ -41,17 +41,19 @@ As a user, I want priority inferred from case/shape so that I don’t need a sep
 6. **Given** `/build` **When** parsed **Then** priority is `Low`.
 
 ## User Story 3 - Urgency markers (Priority: P1)
-As a user, I want urgency to be inferred from leading `!` so I can quickly mark a command as urgent.
+As a user, I want urgency to be inferred from trailing `!` so I can quickly mark a command as urgent.
 
 **Why this priority**: Enables quick, consistent urgency signaling.
 
 **Independent Test**: Validate `!` count mapping and placement rules.
 
 **Acceptance Scenarios**:
-1. **Given** `! /build` **When** parsed **Then** urgency is `Low`.
-2. **Given** `!! /build` **When** parsed **Then** urgency is `Medium`.
-3. **Given** `!!! /build` **When** parsed **Then** urgency is `High`.
-4. **Given** `/build !` **When** parsed **Then** it is rejected as invalid.
+1. **Given** `/build!` **When** parsed **Then** urgency is `Low`.
+2. **Given** `/build!!` **When** parsed **Then** urgency is `Medium`.
+3. **Given** `/build!!!` **When** parsed **Then** urgency is `High`.
+4. **Given** `! /build` **When** parsed **Then** it is rejected as invalid.
+5. **Given** `!/build` **When** parsed **Then** it is rejected as invalid.
+6. **Given** `!/build!` **When** parsed **Then** it is rejected as invalid.
 
 ## User Story 4 - Operators and pipelines (Priority: P1)
 As a user, I want to chain commands with `&&`, `||`, `|`, and `|&` so I can build simple workflows.
@@ -126,7 +128,7 @@ As a user, I want numeric suffixes only on `/test` so other commands stay clean.
   - Inspect the raw command token (before normalization) for casing and separators.
   - Assign priority per FR-008.
 - **Urgency detection**:
-  - Only accept `!`, `!!`, `!!!` immediately before a command token.
+  - Only accept `!`, `!!`, `!!!` immediately after a command token.
 - **Command identity**:
   - Normalize tokens by splitting on `_`, `-`, `.` and case boundaries, then lowercasing.
   - Join tokens for canonical lookup (e.g., `someFoo`, `some-foo` → `somefoo`).
