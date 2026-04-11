@@ -1,0 +1,141 @@
+project: slash-command-language
+updated: 2026-04-11
+
+notes: >
+  Parser for a compact slash-command language. All core parsing features are
+  implemented; executor is stubbed with trait foundation. Open issues filed on
+  GitHub (#2–#19) cover remaining architectural work.
+
+items:
+  - id: SCL-001
+    title: Implement executor — run commands and resolve pipe context
+    description: >
+      The Execute trait and PipeValue/Context types are defined. Wire up real
+      execution: run commands, accumulate optional outputs into Context, pass
+      to terminal non-optional command as JSON.
+    priority: P1
+    status: open
+    files:
+      - src/executor/mod.rs
+      - src/parser/ast.rs
+
+  - id: SCL-002
+    title: Introduce Token enum — move classification into lexer
+    description: >
+      Lexer returns Vec<String>; parser re-classifies every token. A Token enum
+      (Command, Arg, Op, Redirect, Urgency) would eliminate 4 private helpers
+      from parser/mod.rs and give each phase a clear contract. See issue #11.
+    priority: P1
+    status: open
+    files:
+      - src/parser/lexer.rs
+      - src/parser/mod.rs
+      - src/parser/ast.rs
+
+  - id: SCL-003
+    title: Add position/token context to ParseError variants
+    description: >
+      All ParseError variants are bare unit enums. Add token string (and
+      eventually byte offset) to each variant. See issue #3.
+    priority: P1
+    status: open
+    files:
+      - src/parser/errors.rs
+      - src/parser/mod.rs
+
+  - id: SCL-004
+    title: Fix parse_test_id byte-slice panic on non-ASCII input
+    description: >
+      normalize.rs:29 uses &s[4..] after to_ascii_lowercase() comparison —
+      panics on non-ASCII token prefix. Replace with strip_prefix(). See issue #2.
+    priority: P1
+    status: open
+    files:
+      - src/parser/normalize.rs
+
+  - id: SCL-005
+    title: Fix urgency semantics — suffix not prefix (spec alignment)
+    description: >
+      Urgency is now parsed as a trailing suffix (/build!!) per spec.
+      Standalone ! tokens return InvalidBang.
+    priority: P1
+    status: done
+    completed: 2026-04-11
+    files:
+      - src/parser/suffixes.rs
+      - src/parser/mod.rs
+      - tests/urgency.rs
+
+  - id: SCL-006
+    title: Add optional return type suffix (?)
+    description: >
+      /foo? marks a command as optional. Chaining optional commands pipes a
+      Context object (key=name, value=Option<output>) to the terminal
+      non-optional command.
+    priority: P1
+    status: done
+    completed: 2026-04-11
+    files:
+      - src/parser/ast.rs
+      - src/parser/suffixes.rs
+      - src/executor/mod.rs
+      - tests/optional.rs
+
+  - id: SCL-007
+    title: Add verbosity suffix (+/-)
+    description: >
+      /build+ = verbose, /build- = quiet, multiple +/- = levels. verbosity: i8
+      on Command (0 = default).
+    priority: P1
+    status: done
+    completed: 2026-04-11
+    files:
+      - src/parser/ast.rs
+      - src/parser/suffixes.rs
+      - tests/verbosity.rs
+
+  - id: SCL-008
+    title: Replace shell-style args with builder-chain syntax
+    description: >
+      /build.flag(val) replaces /build --flag=val. Args are embedded in the
+      command token. Arg struct with name/value added to AST.
+    priority: P1
+    status: done
+    completed: 2026-04-11
+    files:
+      - src/parser/ast.rs
+      - src/parser/chain.rs
+      - src/parser/mod.rs
+      - tests/chain.rs
+
+  - id: SCL-009
+    title: Add Display / thiserror to ParseError
+    description: >
+      ParseError needs human-readable Display for CLI/REPL consumers.
+      Add thiserror dependency. See issue #14.
+    priority: P2
+    status: open
+    files:
+      - src/parser/errors.rs
+      - Cargo.toml
+
+  - id: SCL-010
+    title: End-to-end content assertions in parser tests
+    description: >
+      Most tests only check pipelines.len(). Add assertions on name, args,
+      priority, urgency, optional, verbosity, redirect, pipe. See issue #19.
+    priority: P2
+    status: open
+    files:
+      - tests/
+
+log:
+  - date: 2026-04-11
+    summary: >
+      Added verbosity suffix (+/-), builder-chain args (/cmd.flag(val)),
+      optional suffix (?), Execute trait + PipeValue/Context types, urgency
+      as suffix, CLAUDE.md, renamed urgency.rs to suffixes.rs, filed 17 GitHub issues
+    commits: [dc6c742]
+  - date: 2026-04-11
+    summary: Initial parser implementation — lexer, AST, priority/urgency/normalize, pipelines, redirection, structured errors
+    commits: [de61177, 7fedd8b, 921bebe, 7bc5605, a96e9dd]
