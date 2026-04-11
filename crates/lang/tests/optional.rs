@@ -7,12 +7,12 @@ use slash_lang::parser::suffixes::strip_optional;
 fn strip_optional_suffix() {
     assert_eq!(strip_optional("/foo?"), Ok(("/foo", true)));
     assert_eq!(strip_optional("/foo"), Ok(("/foo", false)));
-    assert_eq!(strip_optional("/foo??"), Err(ParseError::InvalidSuffix));
+    assert_eq!(strip_optional("/foo??"), Err(()));
 }
 
 #[test]
 fn double_optional_is_parse_error() {
-    assert_eq!(parse("/foo??"), Err(ParseError::InvalidSuffix));
+    assert_eq!(parse("/foo??"), Err(ParseError::InvalidSuffix { token: "/foo??".to_string(), position: 0 }));
 }
 
 #[test]

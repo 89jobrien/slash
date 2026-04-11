@@ -149,7 +149,8 @@ proptest! {
         base in "[a-zA-Z/][a-zA-Z0-9_-]{0,20}",
     ) {
         let token = format!("{}??", base);
-        prop_assert_eq!(strip_optional(&token), Err(ParseError::InvalidSuffix));
+        let result = strip_optional(&token);
+        prop_assert!(matches!(result, Err(())), "expected Err(()), got {:?}", result);
     }
 }
 
@@ -211,14 +212,16 @@ proptest! {
         extra in 4usize..=8,
     ) {
         let token = format!("/{}{}", name, "!".repeat(extra));
-        prop_assert_eq!(parse(&token), Err(ParseError::InvalidBang));
+        let result = parse(&token);
+        prop_assert!(matches!(result, Err(ParseError::InvalidBang { .. })), "expected InvalidBang, got {:?}", result);
     }
 
     /// Parsing a token with ?? always returns InvalidSuffix.
     #[test]
     fn double_optional_is_invalid_suffix(name in "[a-z][a-z0-9]{0,15}") {
         let token = format!("/{}??", name);
-        prop_assert_eq!(parse(&token), Err(ParseError::InvalidSuffix));
+        let result = parse(&token);
+        prop_assert!(matches!(result, Err(ParseError::InvalidSuffix { .. })), "expected InvalidSuffix, got {:?}", result);
     }
 
     /// A command token with an unclosed paren in its chain always errors with MalformedChain.
@@ -230,7 +233,8 @@ proptest! {
     ) {
         // Build a token with an intentionally unclosed paren
         let token = format!("/{}.{}({}", name, arg, val);
-        prop_assert_eq!(parse(&token), Err(ParseError::MalformedChain));
+        let result = parse(&token);
+        prop_assert!(matches!(result, Err(ParseError::MalformedChain { .. })), "expected MalformedChain, got {:?}", result);
     }
 }
 
@@ -497,9 +501,21 @@ proptest! {
     /// lex() tokens preserve content: joining them with spaces and re-lexing gives the same result.
     #[test]
     fn lex_roundtrip(s in "[a-zA-Z0-9/!?+.()_-]{0,10}([ \t][a-zA-Z0-9/!?+.()_-]{0,10}){0,5}") {
-        use slash_lang::parser::lexer::lex;
+        use slash_lang::parser::lexer::{lex, Token};
         let tokens = lex(&s).unwrap();
-        let rejoined = tokens.join(" ");
+        let rejoined = tokens
+            .iter()
+            .map(|t| match t {
+                Token::Command(s) | Token::Word(s) => s.as_str(),
+                Token::Pipe => "|",
+                Token::PipeErr => "|&",
+                Token::And => "&&",
+                Token::Or => "||",
+                Token::Redirect => ">",
+                Token::Append => ">>",
+            })
+            .collect::<Vec<_>>()
+            .join(" ");
         let tokens2 = lex(&rejoined).unwrap();
         prop_assert_eq!(tokens, tokens2, "input={:?}", s);
     }

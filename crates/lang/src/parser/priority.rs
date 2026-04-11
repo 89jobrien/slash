@@ -21,7 +21,7 @@ pub fn infer_priority(raw: &str) -> Priority {
     if !has_upper {
         return Priority::Low;
     }
-    let first = s.chars().next().unwrap_or('a');
+    let first = s.chars().next().unwrap();
     if first.is_ascii_uppercase() {
         return Priority::High;
     }

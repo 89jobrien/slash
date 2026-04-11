@@ -10,6 +10,7 @@ categories = ["parsing"]
 rust-version = "1.70"
 
 [dependencies]
+thiserror = { workspace = true }
 
 [dev-dependencies]
 proptest = { workspace = true }

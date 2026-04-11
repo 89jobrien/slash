@@ -1,21 +1,14 @@
 pub fn normalize_name(raw: &str) -> String {
     let s = raw.trim_start_matches('/');
     let mut out = String::new();
-    let mut prev_lower = false;
     for ch in s.chars() {
         if ch == '_' || ch == '-' || ch == '.' || ch == '/' {
-            prev_lower = false;
             continue;
         }
         if ch.is_ascii_uppercase() {
-            if prev_lower {
-                // boundary in camelCase
-            }
             out.push(ch.to_ascii_lowercase());
-            prev_lower = false;
         } else {
             out.push(ch);
-            prev_lower = ch.is_ascii_lowercase();
         }
     }
     out

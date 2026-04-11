@@ -1,5 +1,4 @@
 use crate::parser::ast::Urgency;
-use crate::parser::errors::ParseError;
 
 /// Strips trailing `!` markers (urgency). Returns `Some((bare, urgency))` for 0–3, `None` for 4+.
 pub fn strip_urgency(token: &str) -> Option<(&str, Urgency)> {
@@ -33,10 +32,11 @@ pub fn strip_verbosity(token: &str) -> (&str, i8) {
 }
 
 /// Strips a single trailing `?` (optional return). Returns `Ok((bare, optional))`.
-/// Returns `Err(InvalidSuffix)` if the token ends with `??` (double optional is invalid).
-pub fn strip_optional(token: &str) -> Result<(&str, bool), ParseError> {
+/// Returns `Err(())` if the token ends with `??` (double optional is invalid).
+#[allow(clippy::result_unit_err)]
+pub fn strip_optional(token: &str) -> Result<(&str, bool), ()> {
     match token.strip_suffix('?') {
-        Some(bare) if bare.ends_with('?') => Err(ParseError::InvalidSuffix),
+        Some(bare) if bare.ends_with('?') => Err(()),
         Some(bare) => Ok((bare, true)),
         None => Ok((token, false)),
     }

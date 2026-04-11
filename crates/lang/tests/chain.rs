@@ -79,15 +79,15 @@ fn value_with_dot_is_single_arg() {
 
 #[test]
 fn unmatched_open_paren_is_error() {
-    assert_eq!(parse("/build.flag(val"), Err(ParseError::MalformedChain));
+    assert_eq!(parse("/build.flag(val"), Err(ParseError::MalformedChain { token: "/build.flag(val".to_string(), position: 0 }));
 }
 
 #[test]
 fn unmatched_close_paren_is_error() {
-    assert_eq!(parse("/build.flag)val("), Err(ParseError::MalformedChain));
+    assert_eq!(parse("/build.flag)val("), Err(ParseError::MalformedChain { token: "/build.flag)val(".to_string(), position: 0 }));
 }
 
 #[test]
 fn extra_close_paren_in_value_is_error() {
-    assert_eq!(parse("/build.flag(val))"), Err(ParseError::MalformedChain));
+    assert_eq!(parse("/build.flag(val))"), Err(ParseError::MalformedChain { token: "/build.flag(val))".to_string(), position: 0 }));
 }
