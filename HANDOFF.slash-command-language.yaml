@@ -1,5 +1,6 @@
 project: slash-command-language
 updated: 2026-04-11
+project: slash
 
 notes: >
   Parser for a compact slash-command language. All core parsing features are
@@ -130,6 +131,11 @@ items:
       - tests/
 
 log:
+  - date: 2026-04-11
+    summary: >
+      Fixed crate rename slash-command-language → slash, updated all test imports,
+      committed and pushed all session work
+    commits: [4bf7b4e]
   - date: 2026-04-11
     summary: >
       Added verbosity suffix (+/-), builder-chain args (/cmd.flag(val)),
