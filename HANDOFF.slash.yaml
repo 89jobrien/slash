@@ -113,11 +113,9 @@ items:
 
   - id: SCL-011
     title: Add README.md, LICENSE-APACHE, and complete package metadata
-    description: >
-      LICENSE-MIT written. LICENSE-APACHE and README.md still needed before
-      crates.io publish. All four crates need readme/documentation fields in Cargo.toml.
     priority: P2
-    status: open
+    status: done
+    completed: 2026-04-12
     files:
       - README.md
       - LICENSE-APACHE
@@ -127,6 +125,10 @@ items:
       - crates/cmd/Cargo.toml
 
 log:
+  - date: 2026-04-12
+    summary: >
+      Added README.md, LICENSE-APACHE, and readme fields to all four Cargo.toml files (SCL-011);
+      all open items resolved, project ready for crates.io publish
   - date: 2026-04-11
     summary: >
       Implemented SOLID executor (Executor<R: CommandRunner> port/adapter pattern,
