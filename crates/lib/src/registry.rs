@@ -52,6 +52,20 @@ impl CommandRunner for CommandRegistry {
             })
             .collect();
 
+        // Validate method names against the command's declared methods.
+        let valid_methods = handler.methods();
+        for arg in &resolved_args {
+            if !valid_methods.iter().any(|m| m.name == arg.name) {
+                let known: Vec<&str> = valid_methods.iter().map(|m| m.name).collect();
+                return Err(ExecutionError::Runner(format!(
+                    "/{}: unknown method '.{}' — valid methods: {}",
+                    cmd.name,
+                    arg.name,
+                    if known.is_empty() { "(none)".to_string() } else { known.join(", ") },
+                )));
+            }
+        }
+
         handler.execute(primary.as_deref(), &resolved_args, input)
     }
 }
@@ -152,6 +166,20 @@ mod tests {
         let result = ex.execute(&prog).unwrap();
         // /echo should not have run — result is None or empty
         assert!(result.is_none());
+    }
+
+    #[test]
+    fn unknown_method_errors() {
+        let reg = registry();
+        let ex = Executor::new(reg);
+        let prog = parse("/echo.nonexistent(val)").unwrap();
+        let err = match ex.execute(&prog) {
+            Err(e) => e,
+            Ok(_) => panic!("expected error for unknown method"),
+        };
+        let msg = format!("{:?}", err);
+        assert!(msg.contains("unknown method '.nonexistent'"), "got: {msg}");
+        assert!(msg.contains("text"), "should list valid methods, got: {msg}");
     }
 
     #[test]

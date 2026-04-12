@@ -1,6 +1,6 @@
 use slash_lang::parser::ast::Arg;
 
-use crate::command::SlashCommand;
+use crate::command::{MethodDef, SlashCommand};
 use crate::executor::{CommandOutput, ExecutionError, PipeValue};
 
 /// `/echo` — produce text output.
@@ -13,6 +13,11 @@ pub struct Echo;
 impl SlashCommand for Echo {
     fn name(&self) -> &str {
         "echo"
+    }
+
+    fn methods(&self) -> &[MethodDef] {
+        static METHODS: [MethodDef; 1] = [MethodDef::with_value("text")];
+        &METHODS
     }
 
     fn execute(
@@ -37,18 +42,6 @@ impl SlashCommand for Echo {
 
         if !texts.is_empty() {
             let mut out = texts.join(" ");
-            out.push('\n');
-            return Ok(CommandOutput { stdout: Some(out.into_bytes()), stderr: None, success: true });
-        }
-
-        // Bare flag args as words (backwards compat with existing tests).
-        let words: Vec<&str> = args
-            .iter()
-            .map(|a| a.value.as_deref().unwrap_or(&a.name))
-            .collect();
-
-        if !words.is_empty() {
-            let mut out = words.join(" ");
             out.push('\n');
             return Ok(CommandOutput { stdout: Some(out.into_bytes()), stderr: None, success: true });
         }

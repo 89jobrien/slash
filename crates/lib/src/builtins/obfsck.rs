@@ -1,7 +1,7 @@
 use obfsck::{ObfuscationLevel, obfuscate_text};
 use slash_lang::parser::ast::Arg;
 
-use crate::command::SlashCommand;
+use crate::command::{MethodDef, SlashCommand};
 use crate::executor::{CommandOutput, ExecutionError, PipeValue};
 
 /// `/obfsck` — redact secrets and PII from piped content.
@@ -18,6 +18,11 @@ pub struct Obfsck;
 impl SlashCommand for Obfsck {
     fn name(&self) -> &str {
         "obfsck"
+    }
+
+    fn methods(&self) -> &[MethodDef] {
+        static METHODS: [MethodDef; 1] = [MethodDef::with_value("level")];
+        &METHODS
     }
 
     fn execute(

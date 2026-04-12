@@ -3,7 +3,7 @@ use std::process::Stdio;
 
 use slash_lang::parser::ast::Arg;
 
-use crate::command::SlashCommand;
+use crate::command::{MethodDef, SlashCommand};
 use crate::executor::{CommandOutput, ExecutionError, PipeValue};
 
 /// `/exec(command)` — run a shell command and capture output.
@@ -17,6 +17,11 @@ pub struct Exec;
 impl SlashCommand for Exec {
     fn name(&self) -> &str {
         "exec"
+    }
+
+    fn methods(&self) -> &[MethodDef] {
+        static METHODS: [MethodDef; 1] = [MethodDef::flag("verbose")];
+        &METHODS
     }
 
     fn execute(

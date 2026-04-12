@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use slash_lang::parser::ast::Arg;
 
-use crate::command::SlashCommand;
+use crate::command::{MethodDef, SlashCommand};
 use crate::executor::{CommandOutput, ExecutionError, PipeValue};
 
 /// `/find(pattern)` — search for files matching a glob pattern.
@@ -16,6 +16,11 @@ pub struct Find;
 impl SlashCommand for Find {
     fn name(&self) -> &str {
         "find"
+    }
+
+    fn methods(&self) -> &[MethodDef] {
+        static METHODS: [MethodDef; 1] = [MethodDef::with_value("content")];
+        &METHODS
     }
 
     fn execute(

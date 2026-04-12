@@ -1,6 +1,6 @@
 use slash_lang::parser::ast::Arg;
 
-use crate::command::SlashCommand;
+use crate::command::{MethodDef, SlashCommand};
 use crate::executor::{CommandOutput, ExecutionError, PipeValue};
 
 /// `/write(path)` — write piped input to a file.
@@ -12,6 +12,11 @@ pub struct Write;
 impl SlashCommand for Write {
     fn name(&self) -> &str {
         "write"
+    }
+
+    fn methods(&self) -> &[MethodDef] {
+        static METHODS: [MethodDef; 1] = [MethodDef::flag("append")];
+        &METHODS
     }
 
     fn execute(

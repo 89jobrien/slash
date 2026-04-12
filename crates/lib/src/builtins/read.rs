@@ -1,6 +1,6 @@
 use slash_lang::parser::ast::Arg;
 
-use crate::command::SlashCommand;
+use crate::command::{MethodDef, SlashCommand};
 use crate::executor::{CommandOutput, ExecutionError, PipeValue};
 
 /// `/read(path)` — read a file's contents to stdout.
@@ -11,6 +11,10 @@ pub struct Read;
 impl SlashCommand for Read {
     fn name(&self) -> &str {
         "read"
+    }
+
+    fn methods(&self) -> &[MethodDef] {
+        &[]
     }
 
     fn execute(
