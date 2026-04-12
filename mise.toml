@@ -1,0 +1,26 @@
+[tools]
+rust = "1.94.0"
+
+[tasks.check]
+description = "Type-check the project"
+run = "cargo check --all-targets"
+
+[tasks.build]
+description = "Build the project"
+run = "cargo build --all-targets"
+
+[tasks.test]
+description = "Run all tests"
+run = "cargo nextest run"
+
+[tasks.lint]
+description = "Run clippy with warnings denied"
+run = "cargo clippy --all-targets -- -D warnings"
+
+[tasks."format-check"]
+description = "Check formatting"
+run = "cargo fmt --all -- --check"
+
+[tasks.ci]
+description = "Run local CI checks"
+depends = ["format-check", "lint", "test", "build"]

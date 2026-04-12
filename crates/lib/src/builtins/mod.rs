@@ -1,12 +1,14 @@
 mod echo;
 mod exec;
 mod find;
+mod obfsck;
 mod read;
 mod write;
 
 pub use echo::Echo;
 pub use exec::Exec;
 pub use find::Find;
+pub use obfsck::Obfsck;
 pub use read::Read;
 pub use write::Write;
 
@@ -20,5 +22,6 @@ pub fn all() -> Vec<Box<dyn SlashCommand>> {
         Box::new(Write),
         Box::new(Exec),
         Box::new(Find),
+        Box::new(Obfsck),
     ]
 }

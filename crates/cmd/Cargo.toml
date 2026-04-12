@@ -15,4 +15,5 @@ name = "slash"
 path = "src/main.rs"
 
 [dependencies]
+obfsck = { git = "https://github.com/89jobrien/obfsck" }
 slash-lib = { path = "../lib" }

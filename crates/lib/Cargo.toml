@@ -12,6 +12,7 @@ rust-version = "1.70"
 
 [dependencies]
 dotenvy = "0.15"
+obfsck = { git = "https://github.com/89jobrien/obfsck" }
 slash-lang = { workspace = true }
 
 [dev-dependencies]
