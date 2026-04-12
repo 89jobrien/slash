@@ -1,17 +1,109 @@
 use crate::parser::ast::Arg;
 
-/// Splits a bare command token (urgency/optional already stripped) into the raw command
-/// name and its builder-chain arguments.
+/// Result of parsing a builder chain: command name, optional primary arg, and method args.
+pub struct ChainParts {
+    pub name: String,
+    pub primary: Option<String>,
+    pub args: Vec<Arg>,
+}
+
+/// Splits a bare command token (urgency/optional already stripped) into the command
+/// name, optional primary argument, and builder-chain arguments.
 ///
-/// `/build.flag1(val1).flag2(val2)` → `("build", [Arg{flag1, Some(val1)}, Arg{flag2, Some(val2)}])`
-/// `/build` → `("build", [])`
+/// `/read(src/main.rs)` → name=`read`, primary=`Some("src/main.rs")`, args=`[]`
+/// `/edit(path).find(old).replace(new)` → name=`edit`, primary=`Some("path")`, args=`[find(old), replace(new)]`
+/// `/echo.text(hello)` → name=`echo`, primary=`None`, args=`[text(hello)]`
+/// `/build` → name=`build`, primary=`None`, args=`[]`
 #[allow(clippy::result_unit_err)]
-pub fn parse_builder_chain(bare: &str) -> Result<(String, Vec<Arg>), ()> {
+pub fn parse_builder_chain(bare: &str) -> Result<ChainParts, ()> {
     let s = bare.trim_start_matches('/');
-    match s.split_once('.') {
-        Some((cmd_raw, chain)) => Ok((cmd_raw.to_string(), parse_chain(chain)?)),
-        None => Ok((s.to_string(), vec![])),
+
+    // Check for primary arg: `/cmd(value)` or `/cmd(value).method(...)`.
+    // Find `(` before any `.` at depth 0 to detect primary arg.
+    let first_open = s.find('(');
+    let first_dot = find_dot_at_depth_zero(s);
+
+    if let Some(paren_pos) = first_open {
+        if first_dot.is_none() || paren_pos < first_dot.unwrap() {
+            // Primary arg present: `/cmd(value)...`
+            let cmd_name = &s[..paren_pos];
+            let rest = &s[paren_pos..];
+
+            // Extract the balanced primary arg value.
+            let (primary_val, remainder) = extract_balanced_parens(rest)?;
+
+            let primary = if primary_val.is_empty() { None } else { Some(primary_val.to_string()) };
+
+            let args = if let Some(after_dot) = remainder.strip_prefix('.') {
+                parse_chain(after_dot)?
+            } else if remainder.is_empty() {
+                vec![]
+            } else {
+                return Err(());
+            };
+
+            return Ok(ChainParts {
+                name: cmd_name.to_string(),
+                primary,
+                args,
+            });
+        }
     }
+
+    // No primary arg — original logic.
+    match s.split_once('.') {
+        Some((cmd_raw, chain)) => Ok(ChainParts {
+            name: cmd_raw.to_string(),
+            primary: None,
+            args: parse_chain(chain)?,
+        }),
+        None => Ok(ChainParts {
+            name: s.to_string(),
+            primary: None,
+            args: vec![],
+        }),
+    }
+}
+
+/// Find the position of the first `.` that is not inside parentheses.
+fn find_dot_at_depth_zero(s: &str) -> Option<usize> {
+    let mut depth: usize = 0;
+    for (i, ch) in s.char_indices() {
+        match ch {
+            '(' => depth += 1,
+            ')' => {
+                if depth == 0 {
+                    return None;
+                }
+                depth -= 1;
+            }
+            '.' if depth == 0 => return Some(i),
+            _ => {}
+        }
+    }
+    None
+}
+
+/// Given a string starting with `(`, extract the balanced content and return
+/// (inner_value, remainder_after_close_paren).
+fn extract_balanced_parens(s: &str) -> Result<(&str, &str), ()> {
+    debug_assert!(s.starts_with('('));
+    let mut depth: usize = 0;
+    for (i, ch) in s.char_indices() {
+        match ch {
+            '(' => depth += 1,
+            ')' => {
+                depth -= 1;
+                if depth == 0 {
+                    let inner = &s[1..i];
+                    let remainder = &s[i + 1..];
+                    return Ok((inner, remainder));
+                }
+            }
+            _ => {}
+        }
+    }
+    Err(())
 }
 
 fn parse_chain(chain: &str) -> Result<Vec<Arg>, ()> {

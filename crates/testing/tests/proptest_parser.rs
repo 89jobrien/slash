@@ -478,9 +478,10 @@ proptest! {
         prop_assert!(result.is_ok());
     }
 
-    /// lex() token count equals the number of whitespace-separated words.
+    /// lex() on strings without parens produces the same count as split_whitespace.
+    /// Strings with parens may differ because the lexer keeps balanced parens together.
     #[test]
-    fn lex_token_count_matches_words(s in "[a-zA-Z0-9/!?+.()_-]{0,10}([ \t][a-zA-Z0-9/!?+.()_-]{0,10}){0,5}") {
+    fn lex_token_count_matches_words(s in "[a-zA-Z0-9/!?+._-]{0,10}([ \t][a-zA-Z0-9/!?+._-]{0,10}){0,5}") {
         use slash_lang::parser::lexer::lex;
         let tokens = lex(&s).unwrap();
         let expected = s.split_whitespace().count();

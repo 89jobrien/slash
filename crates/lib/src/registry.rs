@@ -1,102 +1,59 @@
-use std::cell::RefCell;
 use std::collections::HashMap;
 
 use slash_lang::parser::ast::Command;
 
+use crate::builtins;
+use crate::command::SlashCommand;
+use crate::env::SlenvLoader;
 use crate::executor::{CommandOutput, CommandRunner, ExecutionError, PipeValue};
 
-/// Handler function signature for registered commands.
+/// A table of [`SlashCommand`] implementations dispatched by name.
 ///
-/// Receives the full [`Command`] (name, args, priority, urgency, verbosity)
-/// and optional piped input. Returns the command's output or a hard error.
-type Handler = Box<dyn Fn(&Command, Option<&PipeValue>) -> Result<CommandOutput, ExecutionError>>;
-
-/// A table of named command handlers that implements [`CommandRunner`].
-///
-/// Commands are registered by name. When the executor dispatches a command,
-/// the registry looks up the normalized name and calls the corresponding
-/// handler. Unknown commands produce a hard [`ExecutionError`].
-///
-/// Uses interior mutability so that builtins like `/def` can register new
-/// handlers at runtime through `&self`.
+/// Implements [`CommandRunner`] so it plugs directly into the existing
+/// [`Executor`](crate::executor::Executor) orchestration engine.
 pub struct CommandRegistry {
-    handlers: RefCell<HashMap<String, Handler>>,
+    commands: HashMap<String, Box<dyn SlashCommand>>,
+    env: SlenvLoader,
 }
 
 impl CommandRegistry {
-    pub fn new() -> Self {
-        let mut registry = Self {
-            handlers: RefCell::new(HashMap::new()),
-        };
-        registry.register_builtins();
-        registry
+    /// Create a registry with all builtins and env resolution from `dir/.slenv`.
+    pub fn new(env: SlenvLoader) -> Self {
+        let mut commands = HashMap::new();
+        for cmd in builtins::all() {
+            commands.insert(cmd.name().to_string(), cmd);
+        }
+        Self { commands, env }
     }
 
-    /// Register a named command handler.
-    pub fn register(
-        &mut self,
-        name: impl Into<String>,
-        handler: impl Fn(&Command, Option<&PipeValue>) -> Result<CommandOutput, ExecutionError> + 'static,
-    ) {
-        self.handlers.borrow_mut().insert(name.into(), Box::new(handler));
-    }
-
-    /// Register a handler through a shared reference (for runtime registration).
-    pub fn register_runtime(
-        &self,
-        name: impl Into<String>,
-        handler: impl Fn(&Command, Option<&PipeValue>) -> Result<CommandOutput, ExecutionError> + 'static,
-    ) {
-        self.handlers.borrow_mut().insert(name.into(), Box::new(handler));
-    }
-
-    fn register_builtins(&mut self) {
-        self.register("echo", builtin_echo);
-    }
-}
-
-impl Default for CommandRegistry {
-    fn default() -> Self {
-        Self::new()
+    /// Register a custom command.
+    pub fn register(&mut self, cmd: Box<dyn SlashCommand>) {
+        self.commands.insert(cmd.name().to_string(), cmd);
     }
 }
 
 impl CommandRunner for CommandRegistry {
     fn run(&self, cmd: &Command, input: Option<&PipeValue>) -> Result<CommandOutput, ExecutionError> {
-        let handlers = self.handlers.borrow();
-        let handler = handlers
+        let handler = self
+            .commands
             .get(&cmd.name)
             .ok_or_else(|| ExecutionError::Runner(format!("unknown command: /{}", cmd.name)))?;
-        handler(cmd, input)
-    }
-}
 
-// ============================================================================
-// BUILTINS
-// ============================================================================
+        // Resolve $KEY in primary arg.
+        let primary = cmd.primary.as_ref().map(|p| self.env.resolve(p));
 
-/// `/echo` — writes all arg values to stdout, separated by spaces.
-///
-/// If piped input is present and no args are given, passes input through.
-fn builtin_echo(cmd: &Command, input: Option<&PipeValue>) -> Result<CommandOutput, ExecutionError> {
-    let output = if cmd.args.is_empty() {
-        match input {
-            Some(PipeValue::Bytes(b)) => Some(b.clone()),
-            Some(PipeValue::Context(ctx)) => Some(ctx.to_json().into_bytes()),
-            None => None,
-        }
-    } else {
-        let parts: Vec<&str> = cmd
+        // Resolve $KEY in all arg values.
+        let resolved_args: Vec<slash_lang::parser::ast::Arg> = cmd
             .args
             .iter()
-            .map(|a| a.value.as_deref().unwrap_or(&a.name))
+            .map(|a| slash_lang::parser::ast::Arg {
+                name: a.name.clone(),
+                value: a.value.as_ref().map(|v| self.env.resolve(v)),
+            })
             .collect();
-        let mut out = parts.join(" ");
-        out.push('\n');
-        Some(out.into_bytes())
-    };
 
-    Ok(CommandOutput { stdout: output, stderr: None, success: true })
+        handler.execute(primary.as_deref(), &resolved_args, input)
+    }
 }
 
 #[cfg(test)]
@@ -105,95 +62,138 @@ mod tests {
     use crate::executor::{Execute, Executor};
     use slash_lang::parser::parse;
 
+    fn registry() -> CommandRegistry {
+        CommandRegistry::new(SlenvLoader::empty())
+    }
+
     #[test]
-    fn echo_with_args() {
-        let registry = CommandRegistry::new();
-        let ex = Executor::new(registry);
-        let prog = parse("/echo.hello.world").unwrap();
+    fn echo_primary_arg() {
+        let reg = registry();
+        let ex = Executor::new(reg);
+        let prog = parse("/echo(hello world)").unwrap();
         let result = ex.execute(&prog).unwrap();
         match result {
             Some(PipeValue::Bytes(b)) => assert_eq!(String::from_utf8(b).unwrap(), "hello world\n"),
-            _ => panic!("expected bytes output"),
+            _ => panic!("expected bytes"),
         }
     }
 
     #[test]
-    fn echo_passes_through_piped_input() {
-        let mut registry = CommandRegistry::new();
-        registry.register("source", |_, _| {
-            Ok(CommandOutput {
-                stdout: Some(b"piped data".to_vec()),
-                stderr: None,
-                success: true,
-            })
-        });
-        let ex = Executor::new(registry);
-        let prog = parse("/source | /echo").unwrap();
-        let result = ex.execute(&prog).unwrap();
-        match result {
-            Some(PipeValue::Bytes(b)) => assert_eq!(String::from_utf8(b).unwrap(), "piped data"),
-            _ => panic!("expected bytes output"),
-        }
-    }
-
-    #[test]
-    fn echo_with_key_value_args() {
-        let registry = CommandRegistry::new();
-        let ex = Executor::new(registry);
-        let prog = parse("/echo.msg(hello)").unwrap();
+    fn echo_text_method() {
+        let reg = registry();
+        let ex = Executor::new(reg);
+        let prog = parse("/echo.text(hello)").unwrap();
         let result = ex.execute(&prog).unwrap();
         match result {
             Some(PipeValue::Bytes(b)) => assert_eq!(String::from_utf8(b).unwrap(), "hello\n"),
-            _ => panic!("expected bytes output"),
+            _ => panic!("expected bytes"),
         }
     }
 
     #[test]
-    fn unknown_command_is_hard_error() {
-        let registry = CommandRegistry::new();
-        let ex = Executor::new(registry);
+    fn read_file() {
+        // Use file() to get path relative to workspace root.
+        let manifest = env!("CARGO_MANIFEST_DIR");
+        let path = format!("{}/Cargo.toml", manifest);
+        let reg = registry();
+        let ex = Executor::new(reg);
+        let prog = parse(&format!("/read({})", path)).unwrap();
+        let result = ex.execute(&prog).unwrap();
+        match result {
+            Some(PipeValue::Bytes(b)) => {
+                let s = String::from_utf8(b).unwrap();
+                assert!(s.contains("[package]"));
+            }
+            _ => panic!("expected bytes"),
+        }
+    }
+
+    #[test]
+    fn read_missing_file_fails() {
+        let reg = registry();
+        let ex = Executor::new(reg);
+        let prog = parse("/read(nonexistent_file_xyz.txt)").unwrap();
+        assert!(ex.execute(&prog).is_err());
+    }
+
+    #[test]
+    fn pipe_read_to_write_roundtrip() {
+        let tmp = std::env::temp_dir().join("slash_test_write.txt");
+        let tmp_path = tmp.display().to_string();
+        let reg = registry();
+        let ex = Executor::new(reg);
+
+        // Write some content via echo | write
+        let prog = parse(&format!("/echo(test content) | /write({})", tmp_path)).unwrap();
+        ex.execute(&prog).unwrap();
+
+        let content = std::fs::read_to_string(&tmp).unwrap();
+        assert_eq!(content, "test content\n");
+        let _ = std::fs::remove_file(&tmp);
+    }
+
+    #[test]
+    fn exec_runs_command() {
+        let reg = registry();
+        let ex = Executor::new(reg);
+        let prog = parse("/exec(echo hello)").unwrap();
+        let result = ex.execute(&prog).unwrap();
+        match result {
+            Some(PipeValue::Bytes(b)) => assert_eq!(String::from_utf8(b).unwrap().trim(), "hello"),
+            _ => panic!("expected bytes"),
+        }
+    }
+
+    #[test]
+    fn exec_failure_propagates() {
+        let reg = registry();
+        let ex = Executor::new(reg);
+        let prog = parse("/exec(false) && /echo(should not run)").unwrap();
+        let result = ex.execute(&prog).unwrap();
+        // /echo should not have run — result is None or empty
+        assert!(result.is_none());
+    }
+
+    #[test]
+    fn unknown_command_errors() {
+        let reg = registry();
+        let ex = Executor::new(reg);
         let prog = parse("/nonexistent").unwrap();
-        let result = ex.execute(&prog);
-        assert!(result.is_err());
+        assert!(ex.execute(&prog).is_err());
     }
 
     #[test]
-    fn runtime_registration() {
-        let registry = CommandRegistry::new();
-        registry.register_runtime("greet", |_, _| {
-            Ok(CommandOutput {
-                stdout: Some(b"hi\n".to_vec()),
-                stderr: None,
-                success: true,
-            })
-        });
-        let ex = Executor::new(registry);
-        let prog = parse("/greet").unwrap();
+    fn env_resolution_in_args() {
+        let mut env = SlenvLoader::empty();
+        env.vars.insert("MSG".to_string(), "resolved".to_string());
+        let reg = CommandRegistry::new(env);
+        let ex = Executor::new(reg);
+        let prog = parse("/echo($MSG)").unwrap();
         let result = ex.execute(&prog).unwrap();
         match result {
-            Some(PipeValue::Bytes(b)) => assert_eq!(String::from_utf8(b).unwrap(), "hi\n"),
-            _ => panic!("expected bytes output"),
+            Some(PipeValue::Bytes(b)) => assert_eq!(String::from_utf8(b).unwrap(), "resolved\n"),
+            _ => panic!("expected bytes"),
         }
     }
 
     #[test]
-    fn registered_commands_work_in_pipelines() {
-        let mut registry = CommandRegistry::new();
-        registry.register("upper", |_, input| {
-            let out = match input {
-                Some(PipeValue::Bytes(b)) => {
-                    String::from_utf8_lossy(b).to_uppercase().into_bytes()
-                }
-                _ => vec![],
-            };
-            Ok(CommandOutput { stdout: Some(out), stderr: None, success: true })
-        });
-        let ex = Executor::new(registry);
-        let prog = parse("/echo.hello | /upper").unwrap();
+    fn find_glob() {
+        // Use a relative path from the crate directory.
+        let reg = registry();
+        let ex = Executor::new(reg);
+        let prog = parse("/find(src/*.rs)").unwrap();
+
+        // Run from the crate's own directory.
+        let manifest = env!("CARGO_MANIFEST_DIR");
+        std::env::set_current_dir(manifest).unwrap();
+
         let result = ex.execute(&prog).unwrap();
         match result {
-            Some(PipeValue::Bytes(b)) => assert_eq!(String::from_utf8(b).unwrap(), "HELLO\n"),
-            _ => panic!("expected bytes output"),
+            Some(PipeValue::Bytes(b)) => {
+                let s = String::from_utf8(b).unwrap();
+                assert!(s.contains("lib.rs"));
+            }
+            _ => panic!("expected bytes"),
         }
     }
 }

@@ -11,6 +11,7 @@ categories = ["parsing"]
 rust-version = "1.70"
 
 [dependencies]
+dotenvy = "0.15"
 slash-lang = { workspace = true }
 
 [dev-dependencies]

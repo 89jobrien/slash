@@ -162,9 +162,10 @@ pub fn parse(input: &str) -> Result<Program, ParseError> {
                 let (bare_token, optional) = strip_optional(after_verbosity)
                     .map_err(|_| ParseError::InvalidSuffix { token: raw.clone(), position: i })?;
 
-                // Split command name from builder chain: `/build.flag(val)` → ("build", [Arg{...}])
-                let (cmd_raw, args) = parse_builder_chain(bare_token)
+                // Split command name, primary arg, and builder chain.
+                let parts = parse_builder_chain(bare_token)
                     .map_err(|_| ParseError::MalformedChain { token: raw.clone(), position: i })?;
+                let (cmd_raw, args) = (parts.name, parts.args);
 
                 if cmd_raw.chars().any(|c| c.is_ascii_digit()) && parse_test_id(&cmd_raw).is_none() {
                     return Err(ParseError::InvalidDigits { token: raw.clone(), position: i });
@@ -177,6 +178,7 @@ pub fn parse(input: &str) -> Result<Program, ParseError> {
                 cmd.urgency = urgency;
                 cmd.verbosity = verbosity;
                 cmd.optional = optional;
+                cmd.primary = parts.primary;
                 cmd.args = args;
                 cmd.test_id = test_id;
                 commands.push(cmd);

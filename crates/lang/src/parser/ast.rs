@@ -72,6 +72,8 @@ pub struct Command {
     pub raw: String,
     /// Normalized lowercase name (e.g. `build`).
     pub name: String,
+    /// Primary argument from `/cmd(value)` syntax.
+    pub primary: Option<String>,
     /// Builder-chain arguments (e.g. `.flag(val).other`).
     pub args: Vec<Arg>,
     /// Priority inferred from the raw token's casing/separators.
@@ -131,6 +133,7 @@ impl Command {
         Self {
             raw: String::new(),
             name,
+            primary: None,
             args: vec![],
             priority,
             urgency: Urgency::None,
