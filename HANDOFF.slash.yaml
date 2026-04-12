@@ -1,12 +1,12 @@
 project: slash
-updated: 2026-04-11
+updated: 2026-04-12
 
 notes: >
-  Cargo workspace: slash-lang (parser/AST), slash-lib (executor), slash-cmd (CLI),
-  slash-testing (proptest harness). 108 tests passing. Parser fully solid. Executor
-  implemented with SOLID architecture (Executor<R: CommandRunner>). ParseError carries
-  token + position context with thiserror Display. Token enum in lexer.
-  Only open item is SCL-011 (README + LICENSE-APACHE for crates.io).
+  Slash is now an AI agent tool orchestration language. Commands are self-contained
+  Rust builtins (SlashCommand trait) dispatched by CommandRegistry. Primary arg syntax
+  /cmd(value), builder-chain methods .key(val), $KEY env resolution from .slenv/.env
+  via dotenvy (lazy loaded), dotenvx integration for encrypted secrets. obfsck
+  integration for redaction. 126 tests passing. mise.toml pins Rust 1.94.0.
 
 items:
   - id: SCL-001
@@ -124,7 +124,81 @@ items:
       - crates/testing/Cargo.toml
       - crates/cmd/Cargo.toml
 
+  - id: SCL-012
+    title: Redesign executor as AI agent tool orchestration
+    priority: P1
+    status: done
+    completed: 2026-04-12
+    files:
+      - crates/lib/src/command.rs
+      - crates/lib/src/registry.rs
+      - crates/lib/src/env.rs
+      - crates/lib/src/builtins/mod.rs
+      - crates/lib/src/builtins/echo.rs
+      - crates/lib/src/builtins/read.rs
+      - crates/lib/src/builtins/write.rs
+      - crates/lib/src/builtins/exec.rs
+      - crates/lib/src/builtins/find.rs
+      - crates/lang/src/parser/ast.rs
+      - crates/lang/src/parser/chain.rs
+      - crates/lang/src/parser/lexer.rs
+
+  - id: SCL-013
+    title: Add /obfsck builtin and --redact auto-redaction mode
+    priority: P1
+    status: done
+    completed: 2026-04-12
+    files:
+      - crates/lib/src/builtins/obfsck.rs
+      - crates/cmd/src/main.rs
+      - crates/cmd/Cargo.toml
+      - crates/lib/Cargo.toml
+
+  - id: SCL-014
+    title: Trait-per-command method validation
+    description: >
+      Each builtin should define typed methods via its own trait, with compile-time
+      validation that .method() calls are valid for the command. Currently methods
+      are just string args interpreted by each handler.
+    priority: P1
+    status: open
+    files:
+      - crates/lib/src/command.rs
+      - crates/lib/src/builtins/
+
+  - id: SCL-015
+    title: Update README and CLAUDE.md for new tool orchestration model
+    description: >
+      README still describes the old parser-only project. CLAUDE.md needs updates
+      for the new builtins, env resolution, and obfsck integration.
+    priority: P2
+    status: open
+    files:
+      - README.md
+      - CLAUDE.md
+
+  - id: SCL-016
+    title: Feature-gate obfsck dependency to reduce default compile time
+    description: >
+      obfsck pulls in heavy deps (axum, tokio, reqwest) via its default features.
+      Need to either add a feature gate in obfsck for core-only use, or feature-gate
+      the /obfsck builtin in slash-lib behind a cargo feature.
+    priority: P2
+    status: open
+    files:
+      - crates/lib/Cargo.toml
+      - crates/lib/src/builtins/mod.rs
+
 log:
+  - date: 2026-04-12
+    summary: >
+      Redesigned as AI agent tool orchestration language; SlashCommand trait + CommandRegistry;
+      primary arg syntax /cmd(val); lexer respects balanced parens; 5 pure-Rust builtins
+      (echo, read, write, exec, find); /obfsck builtin + --redact auto-redaction via
+      obfsck git dep; lazy .slenv/.env loading via dotenvy with $KEY resolution and
+      dotenvx fallback; secret detection warnings; mise.toml pins Rust 1.94.0;
+      126 tests passing
+    commits: [0067906, c7e0848, 8e15db4, 2487c33, 0c2da58, dd8efc5]
   - date: 2026-04-12
     summary: >
       Added README.md, LICENSE-APACHE, and readme fields to all four Cargo.toml files (SCL-011);
@@ -147,15 +221,7 @@ log:
     commits: [f40c37a, aad1048]
   - date: 2026-04-11
     summary: >
-      Fixed crate rename slash-command-language → slash, updated all test imports,
-      committed and pushed all session work
-    commits: [4bf7b4e]
-  - date: 2026-04-11
-    summary: >
       Added verbosity suffix (+/-), builder-chain args (/cmd.flag(val)),
       optional suffix (?), Execute trait + PipeValue/Context types, urgency
       as suffix, CLAUDE.md, renamed urgency.rs to suffixes.rs, filed 17 GitHub issues
     commits: [dc6c742]
-  - date: 2026-04-11
-    summary: Initial parser implementation — lexer, AST, priority/urgency/normalize, pipelines, redirection, structured errors
-    commits: [de61177, 7fedd8b, 921bebe, 7bc5605, a96e9dd]
