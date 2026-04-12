@@ -24,7 +24,7 @@ fn main() {
         }
     };
 
-    let env = SlenvLoader::load(&PathBuf::from("."));
+    let env = SlenvLoader::new(&PathBuf::from("."));
     let registry = CommandRegistry::new(env);
     let executor = Executor::new(registry);
 

@@ -165,7 +165,7 @@ mod tests {
     #[test]
     fn env_resolution_in_args() {
         let mut env = SlenvLoader::empty();
-        env.vars.insert("MSG".to_string(), "resolved".to_string());
+        env.insert_mut("MSG", "resolved");
         let reg = CommandRegistry::new(env);
         let ex = Executor::new(reg);
         let prog = parse("/echo($MSG)").unwrap();
