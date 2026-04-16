@@ -1,159 +1,13 @@
 project: slash
-updated: 2026-04-12
+updated: 2026-04-16
 
 notes: >
-  Slash is now an AI agent tool orchestration language. Commands are self-contained
-  Rust builtins (SlashCommand trait) dispatched by CommandRegistry. Primary arg syntax
-  /cmd(value), builder-chain methods .key(val), $KEY env resolution from .slenv/.env
-  via dotenvy (lazy loaded), dotenvx integration for encrypted secrets. obfsck
-  integration for redaction. 126 tests passing. mise.toml pins Rust 1.94.0.
+  Slash is an AI agent tool orchestration language. Session 8 introduced the slashcrux
+  shared vocabulary crate and slash-core orchestration layer as part of a three-way
+  architecture (slashcrux → slash-core/crux-core → slash-lib/crux). slash-core not yet
+  wired into workspace Cargo.toml — see SCL-017. slashcrux lives at ~/dev/slashcrux.
 
 items:
-  - id: SCL-001
-    title: Implement executor — run commands and resolve pipe context
-    priority: P1
-    status: done
-    completed: 2026-04-11
-    files:
-      - crates/lib/src/executor.rs
-      - crates/cmd/src/main.rs
-      - crates/lib/tests/executor_semantics.rs
-
-  - id: SCL-002
-    title: Introduce Token enum — move classification into lexer
-    priority: P1
-    status: done
-    completed: 2026-04-11
-    files:
-      - crates/lang/src/parser/lexer.rs
-      - crates/lang/src/parser/mod.rs
-      - crates/lang/tests/lexer.rs
-
-  - id: SCL-003
-    title: Add position/token context to ParseError variants
-    priority: P1
-    status: done
-    completed: 2026-04-11
-    files:
-      - crates/lang/src/parser/errors.rs
-      - crates/lang/src/parser/mod.rs
-      - crates/lang/src/parser/chain.rs
-      - crates/lang/src/parser/suffixes.rs
-
-  - id: SCL-004
-    title: Fix parse_test_id byte-slice panic on non-ASCII input
-    priority: P1
-    status: done
-    completed: 2026-04-11
-    files:
-      - crates/lang/src/parser/normalize.rs
-
-  - id: SCL-005
-    title: Fix urgency semantics — suffix not prefix (spec alignment)
-    priority: P1
-    status: done
-    completed: 2026-04-11
-    files:
-      - crates/lang/src/parser/suffixes.rs
-      - crates/lang/src/parser/mod.rs
-      - crates/lang/tests/urgency.rs
-
-  - id: SCL-006
-    title: Add optional return type suffix (?)
-    priority: P1
-    status: done
-    completed: 2026-04-11
-    files:
-      - crates/lang/src/parser/ast.rs
-      - crates/lang/src/parser/suffixes.rs
-      - crates/lib/src/executor.rs
-      - crates/lang/tests/optional.rs
-
-  - id: SCL-007
-    title: Add verbosity suffix (+/-)
-    priority: P1
-    status: done
-    completed: 2026-04-11
-    files:
-      - crates/lang/src/parser/ast.rs
-      - crates/lang/src/parser/suffixes.rs
-      - crates/lang/tests/verbosity.rs
-
-  - id: SCL-008
-    title: Replace shell-style args with builder-chain syntax
-    priority: P1
-    status: done
-    completed: 2026-04-11
-    files:
-      - crates/lang/src/parser/ast.rs
-      - crates/lang/src/parser/chain.rs
-      - crates/lang/src/parser/mod.rs
-      - crates/lang/tests/chain.rs
-
-  - id: SCL-009
-    title: Add Display / thiserror to ParseError
-    priority: P2
-    status: done
-    completed: 2026-04-11
-    files:
-      - crates/lang/src/parser/errors.rs
-      - crates/lang/Cargo.toml
-      - Cargo.toml
-
-  - id: SCL-010
-    title: End-to-end content assertions in parser tests
-    priority: P2
-    status: done
-    completed: 2026-04-11
-    files:
-      - crates/lang/tests/parser_full.rs
-      - crates/lang/tests/parser_smoke.rs
-      - crates/lang/tests/ast_types.rs
-      - crates/lang/tests/parser_errors.rs
-
-  - id: SCL-011
-    title: Add README.md, LICENSE-APACHE, and complete package metadata
-    priority: P2
-    status: done
-    completed: 2026-04-12
-    files:
-      - README.md
-      - LICENSE-APACHE
-      - crates/lang/Cargo.toml
-      - crates/lib/Cargo.toml
-      - crates/testing/Cargo.toml
-      - crates/cmd/Cargo.toml
-
-  - id: SCL-012
-    title: Redesign executor as AI agent tool orchestration
-    priority: P1
-    status: done
-    completed: 2026-04-12
-    files:
-      - crates/lib/src/command.rs
-      - crates/lib/src/registry.rs
-      - crates/lib/src/env.rs
-      - crates/lib/src/builtins/mod.rs
-      - crates/lib/src/builtins/echo.rs
-      - crates/lib/src/builtins/read.rs
-      - crates/lib/src/builtins/write.rs
-      - crates/lib/src/builtins/exec.rs
-      - crates/lib/src/builtins/find.rs
-      - crates/lang/src/parser/ast.rs
-      - crates/lang/src/parser/chain.rs
-      - crates/lang/src/parser/lexer.rs
-
-  - id: SCL-013
-    title: Add /obfsck builtin and --redact auto-redaction mode
-    priority: P1
-    status: done
-    completed: 2026-04-12
-    files:
-      - crates/lib/src/builtins/obfsck.rs
-      - crates/cmd/src/main.rs
-      - crates/cmd/Cargo.toml
-      - crates/lib/Cargo.toml
-
   - id: SCL-014
     title: Trait-per-command method validation
     description: >
@@ -170,7 +24,8 @@ items:
     title: Update README and CLAUDE.md for new tool orchestration model
     description: >
       README still describes the old parser-only project. CLAUDE.md needs updates
-      for the new builtins, env resolution, and obfsck integration.
+      for the new builtins, env resolution, obfsck integration, and slashcrux/slash-core
+      architecture.
     priority: P2
     status: open
     files:
@@ -180,16 +35,62 @@ items:
   - id: SCL-016
     title: Feature-gate obfsck dependency to reduce default compile time
     description: >
-      obfsck pulls in heavy deps (axum, tokio, reqwest) via its default features.
-      Need to either add a feature gate in obfsck for core-only use, or feature-gate
-      the /obfsck builtin in slash-lib behind a cargo feature.
+      obfsck pulls in heavy deps via its default features. Need to either add a feature
+      gate in obfsck for core-only use, or feature-gate the /obfsck builtin in slash-lib
+      behind a cargo feature.
     priority: P2
     status: open
     files:
       - crates/lib/Cargo.toml
       - crates/lib/src/builtins/mod.rs
 
+  - id: SCL-017
+    title: Wire slash-core into workspace and update slash-lib to depend on it
+    description: >
+      slash-core crate was scaffolded at crates/core/ but not added to workspace
+      Cargo.toml. slash-lib still owns executor/registry/env/command directly.
+      Steps: add slash-core to workspace, update slash-lib to re-export from slash-core,
+      update slash-lang to import Priority/Urgency from slashcrux instead of ast.rs.
+    priority: P1
+    status: open
+    files:
+      - Cargo.toml
+      - crates/core/Cargo.toml
+      - crates/lib/Cargo.toml
+      - crates/lang/src/parser/ast.rs
+
+  - id: SCL-018
+    title: Replace slash-lib Context with slashcrux ExecutionContext
+    description: >
+      ExecutionContext in slashcrux replaces the hand-rolled Context type in
+      executor.rs. Update executor.rs optional-chain accumulation to use
+      slashcrux::ExecutionContext (IndexMap<String, Option<Value>>).
+    priority: P1
+    status: open
+    files:
+      - crates/lib/src/executor.rs
+      - crates/core/src/executor.rs
+
+  - id: SCL-019
+    title: Implement Program→Plan compiler in slash-core
+    description: >
+      plan.rs scaffolded in slash-core but needs a complete implementation mapping
+      Op::And→sequential, Op::Or→recovery, Op::Pipe→pipe, optional-chain→ExecutionContext.
+      Produces ExecutionPlan (Vec<ExecutionStep>) consumed by crux-core.
+    priority: P2
+    status: open
+    files:
+      - crates/core/src/plan.rs
+
 log:
+  - date: 2026-04-16
+    summary: >
+      Session 8: Architecture design session — decided on slashcrux shared vocabulary
+      crate (D2: Priority/Urgency orthogonal to Budget), slash-core extraction layer,
+      and three-tier dependency graph (slashcrux → slash-core/crux-core → slash-lib/crux).
+      slashcrux crate created at ~/dev/slashcrux with Priority, Urgency, StepStatus,
+      ExecutionContext. slash-core scaffolded at crates/core/. crux-core Cargo.toml
+      updated to depend on slashcrux. SCL-017 through SCL-019 opened for wiring work.
   - date: 2026-04-12
     summary: >
       Redesigned as AI agent tool orchestration language; SlashCommand trait + CommandRegistry;
@@ -209,15 +110,7 @@ log:
       orchestrates &&/||/|/|&/optional-context/redirect); Token enum in lexer
       (eliminated 4 parser helper fns); ParseError gains token+position fields
       with thiserror Display; Command::new requires priority (no silent overwrite);
-      batch quick fixes (#6 #7 #9 #10 #15 #16); 18 tests added (108 total);
-      examples and doc comments added; all GitHub issues resolved except SCL-011
-  - date: 2026-04-11
-    summary: >
-      Restructured as Cargo workspace (slash-lang, slash-lib, slash-cmd,
-      slash-testing); hardened parser validation (unmatched parens, ?? suffix,
-      i8 overflow in verbosity, internal slash in normalize); added 45-property
-      proptest suite with profile harness (quick/default/thorough/ci);
-      proptest found and fixed 3 real bugs
+      batch quick fixes; 18 tests added (108 total); examples and doc comments added
     commits: [f40c37a, aad1048]
   - date: 2026-04-11
     summary: >
