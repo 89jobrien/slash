@@ -2092,6 +2092,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "slash-core"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "dotenvy",
+ "indexmap 2.14.0",
+ "serde",
+ "serde_json",
+ "slash-lang",
+ "slash-testing",
+]
+
+[[package]]
 name = "slash-lang"
 version = "0.1.0"
 dependencies = [

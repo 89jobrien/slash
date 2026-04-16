@@ -1,0 +1,22 @@
+[package]
+name = "slash-core"
+version = "0.1.0"
+edition = "2021"
+description = "Orchestration layer for the slash-command language"
+readme = "../../README.md"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/89jobrien/slash"
+keywords = ["parser", "slash", "command", "dsl", "executor"]
+categories = ["parsing"]
+rust-version = "1.70"
+
+[dependencies]
+slash-lang = { workspace = true }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+anyhow = "1.0"
+indexmap = "2.0"
+dotenvy = "0.15"
+
+[dev-dependencies]
+slash-testing = { workspace = true }
