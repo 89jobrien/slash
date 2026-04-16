@@ -1,5 +1,5 @@
 project: slash
-updated: 2026-04-16
+updated: 2026-04-17
 
 notes: >
   Slash is an AI agent tool orchestration language. Session 8 introduced the slashcrux
@@ -44,21 +44,6 @@ items:
       - crates/lib/Cargo.toml
       - crates/lib/src/builtins/mod.rs
 
-  - id: SCL-017
-    title: Wire slash-core into workspace and update slash-lib to depend on it
-    description: >
-      slash-core crate was scaffolded at crates/core/ but not added to workspace
-      Cargo.toml. slash-lib still owns executor/registry/env/command directly.
-      Steps: add slash-core to workspace, update slash-lib to re-export from slash-core,
-      update slash-lang to import Priority/Urgency from slashcrux instead of ast.rs.
-    priority: P1
-    status: open
-    files:
-      - Cargo.toml
-      - crates/core/Cargo.toml
-      - crates/lib/Cargo.toml
-      - crates/lang/src/parser/ast.rs
-
   - id: SCL-018
     title: Replace slash-lib Context with slashcrux ExecutionContext
     description: >
@@ -83,6 +68,11 @@ items:
       - crates/core/src/plan.rs
 
 log:
+  - date: 2026-04-17
+    summary: >
+      Closed SCL-017: slash-core wired into workspace (64becb4, forge agent).
+      Fixed rust-version mismatch — all six Cargo.toml files now inherit 1.85 from
+      workspace; previously hardcoded 1.70.
   - date: 2026-04-16
     summary: >
       Session 8: Architecture design session — decided on slashcrux shared vocabulary

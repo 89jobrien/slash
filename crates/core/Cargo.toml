@@ -8,7 +8,7 @@ license = "MIT OR Apache-2.0"
 repository = "https://github.com/89jobrien/slash"
 keywords = ["parser", "slash", "command", "dsl", "executor"]
 categories = ["parsing"]
-rust-version = "1.70"
+rust-version.workspace = true
 
 [dependencies]
 slash-lang = { workspace = true }
