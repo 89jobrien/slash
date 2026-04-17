@@ -4,8 +4,10 @@ updated: 2026-04-17
 notes: >
   Slash is an AI agent tool orchestration language. Session 8 introduced the slashcrux
   shared vocabulary crate and slash-core orchestration layer as part of a three-way
-  architecture (slashcrux → slash-core/crux-core → slash-lib/crux). slash-core not yet
-  wired into workspace Cargo.toml — see SCL-017. slashcrux lives at ~/dev/slashcrux.
+  architecture (slashcrux → slash-core/crux-core → slash-lib/crux). slash-core wired
+  into workspace (SCL-017 closed). Known issue: plan_error_recovery test failing—
+  program_to_plan checks current pipeline.operator instead of previous pipeline's
+  operator to detect error recovery (`||`); fix needed in crates/core/src/plan.rs.
 
 items:
   - id: SCL-014
@@ -68,6 +70,13 @@ items:
       - crates/core/src/plan.rs
 
 log:
+  - date: 2026-04-17
+    summary: >
+      Handoff workflow executed. Identified failing test plan_error_recovery in
+      slash-core: program_to_plan inspects current pipeline.operator instead of
+      prior pipeline's operator for || detection. Requires fix to trace operator
+      from previous pipeline. All other tests passing. rust-version stable at 1.85
+      workspace-wide. Next: fix plan.rs error recovery logic (SCL-019).
   - date: 2026-04-17
     summary: >
       Closed SCL-017: slash-core wired into workspace (64becb4, forge agent).
