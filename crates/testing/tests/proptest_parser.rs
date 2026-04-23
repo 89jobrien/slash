@@ -652,8 +652,9 @@ proptest! {
     ) {
         use slash_lib::executor::Context;
         let mut ctx = Context::new();
-        ctx.insert(key.clone(), value.clone());
-        prop_assert_eq!(ctx.values.get(&key), Some(&value));
+        let json_val = value.clone().map(serde_json::Value::String);
+        if let Some(v) = json_val.clone() { ctx.set(key.clone(), v); } else { ctx.unset(key.clone()); }
+        prop_assert_eq!(ctx.get(&key), json_val.as_ref());
     }
 
     /// Inserting the same key twice keeps only the latest value.
@@ -665,9 +666,11 @@ proptest! {
     ) {
         use slash_lib::executor::Context;
         let mut ctx = Context::new();
-        ctx.insert(key.clone(), first);
-        ctx.insert(key.clone(), second.clone());
-        prop_assert_eq!(ctx.values.get(&key), Some(&second));
+        let first_val = first.map(serde_json::Value::String);
+        let second_val = second.clone().map(serde_json::Value::String);
+        if let Some(v) = first_val { ctx.set(key.clone(), v); } else { ctx.unset(key.clone()); }
+        if let Some(v) = second_val.clone() { ctx.set(key.clone(), v); } else { ctx.unset(key.clone()); }
+        prop_assert_eq!(ctx.get(&key), second_val.as_ref());
     }
 
     /// Inserting n distinct keys gives a context with exactly n entries.
@@ -678,8 +681,8 @@ proptest! {
         use slash_lib::executor::Context;
         let mut ctx = Context::new();
         for k in &keys {
-            ctx.insert(k.clone(), None);
+            ctx.unset(k.clone());
         }
-        prop_assert_eq!(ctx.values.len(), keys.len());
+        prop_assert_eq!(ctx.len(), keys.len());
     }
 }
