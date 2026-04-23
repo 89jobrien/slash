@@ -2119,8 +2119,10 @@ version = "0.1.0"
 dependencies = [
  "dotenvy",
  "obfsck",
+ "serde_json",
  "slash-lang",
  "slash-testing",
+ "slashcrux",
 ]
 
 [[package]]
@@ -2130,6 +2132,17 @@ dependencies = [
  "proptest",
  "slash-lang",
  "slash-lib",
+]
+
+[[package]]
+name = "slashcrux"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e53c5c18ad999666226f0993c05472106274a24dd1ade4e19eefa11d8e5064a2"
+dependencies = [
+ "indexmap 2.14.0",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

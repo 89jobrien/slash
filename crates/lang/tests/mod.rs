@@ -64,13 +64,12 @@ pub fn config() -> ProptestConfig {
         .and_then(|s| s.parse().ok())
         .unwrap_or_else(|| profile.cases());
 
-    let persistence: Option<Box<dyn proptest::test_runner::FailurePersistence>> =
-        match profile {
-            Profile::Ci => None, // no filesystem state in CI
-            _ => Some(Box::new(FileFailurePersistence::WithSource(
-                "proptest-regressions",
-            ))),
-        };
+    let persistence: Option<Box<dyn proptest::test_runner::FailurePersistence>> = match profile {
+        Profile::Ci => None, // no filesystem state in CI
+        _ => Some(Box::new(FileFailurePersistence::WithSource(
+            "proptest-regressions",
+        ))),
+    };
 
     ProptestConfig {
         cases,

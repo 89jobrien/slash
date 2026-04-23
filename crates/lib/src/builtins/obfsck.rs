@@ -1,4 +1,4 @@
-use obfsck::{ObfuscationLevel, obfuscate_text};
+use obfsck::{obfuscate_text, ObfuscationLevel};
 use slash_lang::parser::ast::Arg;
 
 use crate::command::{MethodDef, SlashCommand};
@@ -37,10 +37,12 @@ impl SlashCommand for Obfsck {
             .and_then(|a| a.value.as_deref())
             .unwrap_or("standard");
 
-        let level = ObfuscationLevel::parse(level_str)
-            .ok_or_else(|| ExecutionError::Runner(
-                format!("/obfsck: unknown level '{}' — use minimal, standard, or paranoid", level_str),
-            ))?;
+        let level = ObfuscationLevel::parse(level_str).ok_or_else(|| {
+            ExecutionError::Runner(format!(
+                "/obfsck: unknown level '{}' — use minimal, standard, or paranoid",
+                level_str
+            ))
+        })?;
 
         let text = if let Some(primary) = primary {
             primary.to_string()

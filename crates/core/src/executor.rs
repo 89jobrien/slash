@@ -18,7 +18,9 @@ pub struct Context {
 
 impl Context {
     pub fn new() -> Self {
-        Self { values: HashMap::new() }
+        Self {
+            values: HashMap::new(),
+        }
     }
 
     pub fn insert(&mut self, key: impl Into<String>, value: Option<String>) {
@@ -94,7 +96,11 @@ pub enum ExecutionError {
 ///   uses it for `&&`/`||` branching but does not propagate it as an error.
 /// - Returning `Err` is a *hard* failure that aborts execution immediately.
 pub trait CommandRunner {
-    fn run(&self, cmd: &Command, input: Option<&PipeValue>) -> Result<CommandOutput, ExecutionError>;
+    fn run(
+        &self,
+        cmd: &Command,
+        input: Option<&PipeValue>,
+    ) -> Result<CommandOutput, ExecutionError>;
 }
 
 /// Port: runs a complete parsed [`Program`] and returns the final output, if any.
@@ -246,15 +252,17 @@ fn run_pipeline<R: CommandRunner>(
 
 fn write_redirect(redirect: &Redirection, data: &[u8]) -> Result<(), ExecutionError> {
     match redirect {
-        Redirection::Truncate(path) => std::fs::write(path, data)
-            .map_err(|e| ExecutionError::Redirect(e.to_string())),
+        Redirection::Truncate(path) => {
+            std::fs::write(path, data).map_err(|e| ExecutionError::Redirect(e.to_string()))
+        }
         Redirection::Append(path) => {
             let mut file = std::fs::OpenOptions::new()
                 .create(true)
                 .append(true)
                 .open(path)
                 .map_err(|e| ExecutionError::Redirect(e.to_string()))?;
-            file.write_all(data).map_err(|e| ExecutionError::Redirect(e.to_string()))
+            file.write_all(data)
+                .map_err(|e| ExecutionError::Redirect(e.to_string()))
         }
     }
 }

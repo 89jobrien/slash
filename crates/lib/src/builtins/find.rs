@@ -29,8 +29,9 @@ impl SlashCommand for Find {
         args: &[Arg],
         _input: Option<&PipeValue>,
     ) -> Result<CommandOutput, ExecutionError> {
-        let pattern = primary
-            .ok_or_else(|| ExecutionError::Runner("/find requires a pattern: /find(src/**/*.rs)".into()))?;
+        let pattern = primary.ok_or_else(|| {
+            ExecutionError::Runner("/find requires a pattern: /find(src/**/*.rs)".into())
+        })?;
 
         let content_filter = args
             .iter()
@@ -62,12 +63,20 @@ impl SlashCommand for Find {
         };
 
         if result.is_empty() {
-            return Ok(CommandOutput { stdout: None, stderr: None, success: true });
+            return Ok(CommandOutput {
+                stdout: None,
+                stderr: None,
+                success: true,
+            });
         }
 
         let mut out = result;
         out.push('\n');
-        Ok(CommandOutput { stdout: Some(out.into_bytes()), stderr: None, success: true })
+        Ok(CommandOutput {
+            stdout: Some(out.into_bytes()),
+            stderr: None,
+            success: true,
+        })
     }
 }
 

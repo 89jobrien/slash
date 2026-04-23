@@ -25,12 +25,7 @@ fn main() {
                 let cmd = &program.pipelines[0].commands[0];
                 println!(
                     "{:<16} → name={:<12} priority={:?}  urgency={:?}  verbosity={:+}  optional={}",
-                    input,
-                    cmd.name,
-                    cmd.priority,
-                    cmd.urgency,
-                    cmd.verbosity,
-                    cmd.optional,
+                    input, cmd.name, cmd.priority, cmd.urgency, cmd.verbosity, cmd.optional,
                 );
             }
             Err(e) => println!("{:<16} → ERROR: {:?}", input, e),

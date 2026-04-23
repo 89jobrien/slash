@@ -13,7 +13,9 @@ rust-version.workspace = true
 [dependencies]
 dotenvy = "0.15"
 obfsck = { git = "https://github.com/89jobrien/obfsck" }
+serde_json = "1.0"
 slash-lang = { workspace = true }
+slashcrux = "0.1.2"
 
 [dev-dependencies]
 slash-testing = { workspace = true }

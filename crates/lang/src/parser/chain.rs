@@ -32,7 +32,11 @@ pub fn parse_builder_chain(bare: &str) -> Result<ChainParts, ()> {
             // Extract the balanced primary arg value.
             let (primary_val, remainder) = extract_balanced_parens(rest)?;
 
-            let primary = if primary_val.is_empty() { None } else { Some(primary_val.to_string()) };
+            let primary = if primary_val.is_empty() {
+                None
+            } else {
+                Some(primary_val.to_string())
+            };
 
             let args = if let Some(after_dot) = remainder.strip_prefix('.') {
                 parse_chain(after_dot)?
@@ -154,7 +158,11 @@ fn parse_arg(segment: &str) -> Result<Arg, ()> {
         let value = rest.strip_suffix(')').ok_or(())?;
         Ok(Arg {
             name: name.to_string(),
-            value: if value.is_empty() { None } else { Some(value.to_string()) },
+            value: if value.is_empty() {
+                None
+            } else {
+                Some(value.to_string())
+            },
         })
     } else {
         Ok(Arg {

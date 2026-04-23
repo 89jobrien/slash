@@ -1,7 +1,8 @@
-use std::collections::HashMap;
 use std::io::Write as _;
 
+use serde_json::Value;
 use slash_lang::parser::ast::{Command, Op, Program, Redirection};
+use slashcrux::ExecutionContext;
 
 // ============================================================================
 // DOMAIN TYPES
@@ -9,42 +10,11 @@ use slash_lang::parser::ast::{Command, Op, Program, Redirection};
 
 /// Accumulated context passed through a chain of optional commands.
 ///
-/// Each entry maps the command name to its string output (`None` if the command
-/// produced no output). The context is serialized to JSON and passed as the
-/// stdin input to the first non-optional command that terminates the chain.
-pub struct Context {
-    pub values: HashMap<String, Option<String>>,
-}
-
-impl Context {
-    pub fn new() -> Self {
-        Self { values: HashMap::new() }
-    }
-
-    pub fn insert(&mut self, key: impl Into<String>, value: Option<String>) {
-        self.values.insert(key.into(), value);
-    }
-
-    /// Serialize to a minimal JSON object. Values are string-escaped but this
-    /// is not a full JSON encoder — keep values simple (no embedded quotes).
-    pub fn to_json(&self) -> String {
-        let pairs: Vec<String> = self
-            .values
-            .iter()
-            .map(|(k, v)| match v {
-                Some(s) => format!("\"{}\":\"{}\"", k, s.replace('"', "\\\"")),
-                None => format!("\"{}\":null", k),
-            })
-            .collect();
-        format!("{{{}}}", pairs.join(","))
-    }
-}
-
-impl Default for Context {
-    fn default() -> Self {
-        Self::new()
-    }
-}
+/// Re-exported from `slashcrux` — maps command names to their string output
+/// (`None` if the command produced no output). The context is serialized to
+/// JSON and passed as stdin to the first non-optional command that terminates
+/// the chain.
+pub type Context = ExecutionContext;
 
 /// Value flowing through a pipe between commands within a pipeline.
 pub enum PipeValue {
@@ -94,7 +64,11 @@ pub enum ExecutionError {
 ///   uses it for `&&`/`||` branching but does not propagate it as an error.
 /// - Returning `Err` is a *hard* failure that aborts execution immediately.
 pub trait CommandRunner {
-    fn run(&self, cmd: &Command, input: Option<&PipeValue>) -> Result<CommandOutput, ExecutionError>;
+    fn run(
+        &self,
+        cmd: &Command,
+        input: Option<&PipeValue>,
+    ) -> Result<CommandOutput, ExecutionError>;
 }
 
 /// Port: runs a complete parsed [`Program`] and returns the final output, if any.
@@ -185,7 +159,7 @@ fn run_pipeline<R: CommandRunner>(
     initial_input: Option<PipeValue>,
 ) -> Result<(Option<PipeValue>, bool), ExecutionError> {
     let mut pipe_input: Option<PipeValue> = initial_input;
-    let mut context = Context::new();
+    let mut context = ExecutionContext::new();
     let mut in_optional_chain = false;
     let mut last_success = true;
 
@@ -197,16 +171,19 @@ fn run_pipeline<R: CommandRunner>(
             let result = runner.run(cmd, None)?;
             last_success = result.success;
             let stdout_str = result.stdout.and_then(|b| String::from_utf8(b).ok());
-            context.insert(&cmd.name, stdout_str);
+            match stdout_str {
+                Some(s) => context.set(&cmd.name, Value::String(s)),
+                None => context.unset(&cmd.name),
+            }
         } else {
             // Non-optional command: determine what input it receives.
             let input = if in_optional_chain {
                 // Close the optional chain and pass accumulated Context as JSON.
                 in_optional_chain = false;
                 let json = {
-                    let mut ctx = Context::new();
+                    let mut ctx = ExecutionContext::new();
                     std::mem::swap(&mut ctx, &mut context);
-                    ctx.to_json()
+                    serde_json::to_string(&ctx).unwrap_or_else(|_| "{}".to_string())
                 };
                 Some(PipeValue::Bytes(json.into_bytes()))
             } else {
@@ -246,15 +223,17 @@ fn run_pipeline<R: CommandRunner>(
 
 fn write_redirect(redirect: &Redirection, data: &[u8]) -> Result<(), ExecutionError> {
     match redirect {
-        Redirection::Truncate(path) => std::fs::write(path, data)
-            .map_err(|e| ExecutionError::Redirect(e.to_string())),
+        Redirection::Truncate(path) => {
+            std::fs::write(path, data).map_err(|e| ExecutionError::Redirect(e.to_string()))
+        }
         Redirection::Append(path) => {
             let mut file = std::fs::OpenOptions::new()
                 .create(true)
                 .append(true)
                 .open(path)
                 .map_err(|e| ExecutionError::Redirect(e.to_string()))?;
-            file.write_all(data).map_err(|e| ExecutionError::Redirect(e.to_string()))
+            file.write_all(data)
+                .map_err(|e| ExecutionError::Redirect(e.to_string()))
         }
     }
 }

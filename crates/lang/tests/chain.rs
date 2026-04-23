@@ -3,7 +3,10 @@ use slash_lang::parser::errors::ParseError;
 use slash_lang::parser::parse;
 
 fn arg(name: &str, value: Option<&str>) -> Arg {
-    Arg { name: name.to_string(), value: value.map(str::to_string) }
+    Arg {
+        name: name.to_string(),
+        value: value.map(str::to_string),
+    }
 }
 
 #[test]
@@ -27,7 +30,10 @@ fn parses_multiple_args() {
     let prog = parse("/build.flag1(val1).flag2(val2)").unwrap();
     let cmd = &prog.pipelines[0].commands[0];
     assert_eq!(cmd.name, "build");
-    assert_eq!(cmd.args, [arg("flag1", Some("val1")), arg("flag2", Some("val2"))]);
+    assert_eq!(
+        cmd.args,
+        [arg("flag1", Some("val1")), arg("flag2", Some("val2"))]
+    );
 }
 
 #[test]
@@ -79,15 +85,33 @@ fn value_with_dot_is_single_arg() {
 
 #[test]
 fn unmatched_open_paren_is_error() {
-    assert_eq!(parse("/build.flag(val"), Err(ParseError::MalformedChain { token: "/build.flag(val".to_string(), position: 0 }));
+    assert_eq!(
+        parse("/build.flag(val"),
+        Err(ParseError::MalformedChain {
+            token: "/build.flag(val".to_string(),
+            position: 0
+        })
+    );
 }
 
 #[test]
 fn unmatched_close_paren_is_error() {
-    assert_eq!(parse("/build.flag)val("), Err(ParseError::MalformedChain { token: "/build.flag)val(".to_string(), position: 0 }));
+    assert_eq!(
+        parse("/build.flag)val("),
+        Err(ParseError::MalformedChain {
+            token: "/build.flag)val(".to_string(),
+            position: 0
+        })
+    );
 }
 
 #[test]
 fn extra_close_paren_in_value_is_error() {
-    assert_eq!(parse("/build.flag(val))"), Err(ParseError::MalformedChain { token: "/build.flag(val))".to_string(), position: 0 }));
+    assert_eq!(
+        parse("/build.flag(val))"),
+        Err(ParseError::MalformedChain {
+            token: "/build.flag(val))".to_string(),
+            position: 0
+        })
+    );
 }

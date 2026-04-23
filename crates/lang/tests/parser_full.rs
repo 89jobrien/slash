@@ -79,9 +79,13 @@ fn builder_args_parsed_correctly() {
 fn redirection_truncate_and_append() {
     let prog = parse("/build > out.txt").unwrap();
     let cmd = &prog.pipelines[0].commands[0];
-    assert!(matches!(cmd.redirect, Some(slash_lang::parser::ast::Redirection::Truncate(ref f)) if f == "out.txt"));
+    assert!(
+        matches!(cmd.redirect, Some(slash_lang::parser::ast::Redirection::Truncate(ref f)) if f == "out.txt")
+    );
 
     let prog = parse("/log >> audit.log").unwrap();
     let cmd = &prog.pipelines[0].commands[0];
-    assert!(matches!(cmd.redirect, Some(slash_lang::parser::ast::Redirection::Append(ref f)) if f == "audit.log"));
+    assert!(
+        matches!(cmd.redirect, Some(slash_lang::parser::ast::Redirection::Append(ref f)) if f == "audit.log")
+    );
 }

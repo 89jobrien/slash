@@ -73,8 +73,15 @@ pub fn program_to_plan(program: &Program) -> ExecutionPlan {
     let mut has_error_recovery = false;
 
     for (idx, pipeline) in program.pipelines.iter().enumerate() {
-        // Check if this pipeline introduces error recovery via `||`.
-        if let Some(Op::Or) = &pipeline.operator {
+        // The `||` operator is stored on the *preceding* pipeline.
+        // Check the previous pipeline's operator to detect error recovery.
+        let prev_op = if idx > 0 {
+            program.pipelines[idx - 1].operator.as_ref()
+        } else {
+            None
+        };
+
+        if let Some(Op::Or) = prev_op {
             has_error_recovery = true;
         }
 
@@ -101,8 +108,8 @@ pub fn program_to_plan(program: &Program) -> ExecutionPlan {
                     ExecutionStep::Sequential {
                         command: cmd.name.clone(),
                     }
-                } else if let Some(Op::Or) = pipeline.operator {
-                    // Part of an error recovery block (previous pipeline failed).
+                } else if let Some(Op::Or) = prev_op {
+                    // Part of an error recovery block (previous pipeline used `||`).
                     ExecutionStep::ErrorRecovery {
                         command: cmd.name.clone(),
                     }
@@ -162,7 +169,10 @@ mod tests {
         let plan = program_to_plan(&prog);
         assert!(plan.has_error_recovery);
         // Should contain both commands.
-        assert!(plan.steps.iter().any(|s| matches!(s, ExecutionStep::ErrorRecovery { .. })));
+        assert!(plan
+            .steps
+            .iter()
+            .any(|s| matches!(s, ExecutionStep::ErrorRecovery { .. })));
     }
 
     #[test]
@@ -171,7 +181,10 @@ mod tests {
         let plan = program_to_plan(&prog);
         assert!(plan.has_optional);
         // Should have a ContextAccumulation step.
-        assert!(plan.steps.iter().any(|s| matches!(s, ExecutionStep::ContextAccumulation { .. })));
+        assert!(plan
+            .steps
+            .iter()
+            .any(|s| matches!(s, ExecutionStep::ContextAccumulation { .. })));
     }
 
     #[test]

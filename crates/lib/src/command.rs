@@ -15,11 +15,17 @@ pub struct MethodDef {
 
 impl MethodDef {
     pub const fn flag(name: &'static str) -> Self {
-        Self { name, takes_value: false }
+        Self {
+            name,
+            takes_value: false,
+        }
     }
 
     pub const fn with_value(name: &'static str) -> Self {
-        Self { name, takes_value: true }
+        Self {
+            name,
+            takes_value: true,
+        }
     }
 }
 

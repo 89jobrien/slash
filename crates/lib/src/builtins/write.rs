@@ -25,8 +25,9 @@ impl SlashCommand for Write {
         args: &[Arg],
         input: Option<&PipeValue>,
     ) -> Result<CommandOutput, ExecutionError> {
-        let path = primary
-            .ok_or_else(|| ExecutionError::Runner("/write requires a path: /write(file.txt)".into()))?;
+        let path = primary.ok_or_else(|| {
+            ExecutionError::Runner("/write requires a path: /write(file.txt)".into())
+        })?;
 
         let data = match input {
             Some(PipeValue::Bytes(b)) => b.as_slice(),
@@ -58,5 +59,9 @@ fn write_data(path: &str, data: &[u8], args: &[Arg]) -> Result<CommandOutput, Ex
             .map_err(|e| ExecutionError::Runner(format!("/write({}): {}", path, e)))?;
     }
 
-    Ok(CommandOutput { stdout: None, stderr: None, success: true })
+    Ok(CommandOutput {
+        stdout: None,
+        stderr: None,
+        success: true,
+    })
 }

@@ -1,11 +1,11 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 
+use slash_lang::parser::ast::Command;
+use slash_lang::parser::parse;
 use slash_lib::executor::{
     CommandOutput, CommandRunner, Execute, ExecutionError, Executor, PipeValue,
 };
-use slash_lang::parser::ast::Command;
-use slash_lang::parser::parse;
 
 // ============================================================================
 // TEST DOUBLE
@@ -42,7 +42,11 @@ impl CapturingRunner {
 }
 
 impl CommandRunner for CapturingRunner {
-    fn run(&self, cmd: &Command, input: Option<&PipeValue>) -> Result<CommandOutput, ExecutionError> {
+    fn run(
+        &self,
+        cmd: &Command,
+        input: Option<&PipeValue>,
+    ) -> Result<CommandOutput, ExecutionError> {
         let had_input = input.is_some();
         self.calls.borrow_mut().push((cmd.name.clone(), had_input));
 
@@ -52,7 +56,11 @@ impl CommandRunner for CapturingRunner {
             .cloned()
             .unwrap_or((None, true));
 
-        Ok(CommandOutput { stdout, stderr: None, success })
+        Ok(CommandOutput {
+            stdout,
+            stderr: None,
+            success,
+        })
     }
 }
 
@@ -85,7 +93,12 @@ fn and_skips_second_pipeline_on_failure() {
     let prog = parse("/lint && /deploy").unwrap();
     ex.execute(&prog).unwrap();
     // /deploy must not be called
-    let calls: Vec<_> = ex.into_runner().calls().into_iter().map(|(n, _)| n).collect();
+    let calls: Vec<_> = ex
+        .into_runner()
+        .calls()
+        .into_iter()
+        .map(|(n, _)| n)
+        .collect();
     assert_eq!(calls, vec!["lint"]);
 }
 
@@ -95,7 +108,12 @@ fn and_runs_second_pipeline_on_success() {
     let ex = executor(runner);
     let prog = parse("/lint && /deploy").unwrap();
     ex.execute(&prog).unwrap();
-    let calls: Vec<_> = ex.into_runner().calls().into_iter().map(|(n, _)| n).collect();
+    let calls: Vec<_> = ex
+        .into_runner()
+        .calls()
+        .into_iter()
+        .map(|(n, _)| n)
+        .collect();
     assert_eq!(calls, vec!["lint", "deploy"]);
 }
 
@@ -105,7 +123,12 @@ fn or_skips_second_pipeline_on_success() {
     let ex = executor(runner);
     let prog = parse("/primary || /fallback").unwrap();
     ex.execute(&prog).unwrap();
-    let calls: Vec<_> = ex.into_runner().calls().into_iter().map(|(n, _)| n).collect();
+    let calls: Vec<_> = ex
+        .into_runner()
+        .calls()
+        .into_iter()
+        .map(|(n, _)| n)
+        .collect();
     assert_eq!(calls, vec!["primary"]);
 }
 
@@ -115,7 +138,12 @@ fn or_runs_second_pipeline_on_failure() {
     let ex = executor(runner);
     let prog = parse("/primary || /fallback").unwrap();
     ex.execute(&prog).unwrap();
-    let calls: Vec<_> = ex.into_runner().calls().into_iter().map(|(n, _)| n).collect();
+    let calls: Vec<_> = ex
+        .into_runner()
+        .calls()
+        .into_iter()
+        .map(|(n, _)| n)
+        .collect();
     assert_eq!(calls, vec!["primary", "fallback"]);
 }
 
@@ -131,14 +159,18 @@ fn pipe_passes_stdout_to_next_command() {
     ex.execute(&prog).unwrap();
     let calls = ex.into_runner().calls();
     // /lint has no input; /format receives lint's stdout
-    assert_eq!(calls, vec![("lint".to_string(), false), ("format".to_string(), true)]);
+    assert_eq!(
+        calls,
+        vec![("lint".to_string(), false), ("format".to_string(), true)]
+    );
 }
 
 #[test]
 fn pipe_chain_threads_input() {
-    let runner = CapturingRunner::new()
-        .with("a", Some("data"), true)
-        .with("b", Some("transformed"), true);
+    let runner =
+        CapturingRunner::new()
+            .with("a", Some("data"), true)
+            .with("b", Some("transformed"), true);
     let ex = executor(runner);
     let prog = parse("/a | /b | /c").unwrap();
     ex.execute(&prog).unwrap();
@@ -211,6 +243,11 @@ fn three_pipeline_and_chain_stops_on_first_failure() {
     let ex = executor(runner);
     let prog = parse("/a && /b && /c").unwrap();
     ex.execute(&prog).unwrap();
-    let calls: Vec<_> = ex.into_runner().calls().into_iter().map(|(n, _)| n).collect();
+    let calls: Vec<_> = ex
+        .into_runner()
+        .calls()
+        .into_iter()
+        .map(|(n, _)| n)
+        .collect();
     assert_eq!(calls, vec!["a", "b"]); // /c skipped
 }

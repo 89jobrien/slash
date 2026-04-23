@@ -27,10 +27,7 @@ pub enum Token {
 /// This allows `/echo(hello world)` to remain one token.
 pub fn lex(input: &str) -> Result<Vec<Token>, ParseError> {
     let raw_tokens = split_respecting_parens(input);
-    let tokens = raw_tokens
-        .into_iter()
-        .map(|s| classify(&s))
-        .collect();
+    let tokens = raw_tokens.into_iter().map(|s| classify(&s)).collect();
     Ok(tokens)
 }
 

@@ -30,8 +30,9 @@ impl SlashCommand for Exec {
         args: &[Arg],
         input: Option<&PipeValue>,
     ) -> Result<CommandOutput, ExecutionError> {
-        let cmd_str = primary
-            .ok_or_else(|| ExecutionError::Runner("/exec requires a command: /exec(cargo test)".into()))?;
+        let cmd_str = primary.ok_or_else(|| {
+            ExecutionError::Runner("/exec requires a command: /exec(cargo test)".into())
+        })?;
 
         let stdin_bytes: Option<&[u8]> = match input {
             Some(PipeValue::Bytes(b)) => Some(b),
@@ -52,7 +53,11 @@ impl SlashCommand for Exec {
 
         let effective_stdin = stdin_bytes.or(context_json.as_deref().map(|s| s.as_bytes()));
 
-        let stdin_cfg = if effective_stdin.is_some() { Stdio::piped() } else { Stdio::null() };
+        let stdin_cfg = if effective_stdin.is_some() {
+            Stdio::piped()
+        } else {
+            Stdio::null()
+        };
 
         let mut child = Proc::new("sh")
             .arg("-c")
@@ -81,9 +86,21 @@ impl SlashCommand for Exec {
         }
 
         let success = output.status.success();
-        let stdout = if output.stdout.is_empty() { None } else { Some(output.stdout) };
-        let stderr = if output.stderr.is_empty() { None } else { Some(output.stderr) };
+        let stdout = if output.stdout.is_empty() {
+            None
+        } else {
+            Some(output.stdout)
+        };
+        let stderr = if output.stderr.is_empty() {
+            None
+        } else {
+            Some(output.stderr)
+        };
 
-        Ok(CommandOutput { stdout, stderr, success })
+        Ok(CommandOutput {
+            stdout,
+            stderr,
+            success,
+        })
     }
 }

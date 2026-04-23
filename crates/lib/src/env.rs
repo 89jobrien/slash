@@ -200,21 +200,33 @@ impl SlenvLoader {
 
 /// Known prefixes that indicate a secret/token.
 const SECRET_PREFIXES: &[&str] = &[
-    "sk-", "sk_", "pk-", "pk_",       // Stripe, OpenAI
-    "ghp_", "gho_", "ghs_", "ghu_",   // GitHub
-    "AKIA",                             // AWS
-    "xoxb-", "xoxp-", "xapp-",        // Slack
-    "eyJ",                              // JWT
-    "shpat_", "shpss_",               // Shopify
-    "whsec_",                           // Webhook secrets
-    "sq0",                              // Square
-    "ANTHROPIC_API_KEY",               // Just kidding — prefix match, not key name
+    "sk-",
+    "sk_",
+    "pk-",
+    "pk_", // Stripe, OpenAI
+    "ghp_",
+    "gho_",
+    "ghs_",
+    "ghu_", // GitHub
+    "AKIA", // AWS
+    "xoxb-",
+    "xoxp-",
+    "xapp-", // Slack
+    "eyJ",   // JWT
+    "shpat_",
+    "shpss_",            // Shopify
+    "whsec_",            // Webhook secrets
+    "sq0",               // Square
+    "ANTHROPIC_API_KEY", // Just kidding — prefix match, not key name
 ];
 
 /// Emit a warning to stderr if a value looks like it might be a secret.
 fn warn_if_secret(key: &str, value: &str) {
     if looks_like_secret(value) {
-        eprintln!("warning: ${} looks like a secret — consider encrypting with `dotenvx encrypt`", key);
+        eprintln!(
+            "warning: ${} looks like a secret — consider encrypting with `dotenvx encrypt`",
+            key
+        );
     }
 }
 
@@ -264,7 +276,10 @@ mod tests {
     #[test]
     fn unresolved_key_left_as_is() {
         let loader = SlenvLoader::empty();
-        assert_eq!(loader.resolve("$NONEXISTENT_SLASH_VAR_XYZ"), "$NONEXISTENT_SLASH_VAR_XYZ");
+        assert_eq!(
+            loader.resolve("$NONEXISTENT_SLASH_VAR_XYZ"),
+            "$NONEXISTENT_SLASH_VAR_XYZ"
+        );
     }
 
     #[test]

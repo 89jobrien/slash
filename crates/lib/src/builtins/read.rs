@@ -23,12 +23,17 @@ impl SlashCommand for Read {
         _args: &[Arg],
         _input: Option<&PipeValue>,
     ) -> Result<CommandOutput, ExecutionError> {
-        let path = primary
-            .ok_or_else(|| ExecutionError::Runner("/read requires a path: /read(file.txt)".into()))?;
+        let path = primary.ok_or_else(|| {
+            ExecutionError::Runner("/read requires a path: /read(file.txt)".into())
+        })?;
 
         let content = std::fs::read(path)
             .map_err(|e| ExecutionError::Runner(format!("/read({}): {}", path, e)))?;
 
-        Ok(CommandOutput { stdout: Some(content), stderr: None, success: true })
+        Ok(CommandOutput {
+            stdout: Some(content),
+            stderr: None,
+            success: true,
+        })
     }
 }

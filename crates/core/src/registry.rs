@@ -41,7 +41,11 @@ impl CommandRegistry {
 }
 
 impl CommandRunner for CommandRegistry {
-    fn run(&self, cmd: &Command, input: Option<&PipeValue>) -> Result<CommandOutput, ExecutionError> {
+    fn run(
+        &self,
+        cmd: &Command,
+        input: Option<&PipeValue>,
+    ) -> Result<CommandOutput, ExecutionError> {
         let handler = self
             .commands
             .get(&cmd.name)
@@ -69,7 +73,11 @@ impl CommandRunner for CommandRegistry {
                     "/{}: unknown method '.{}' — valid methods: {}",
                     cmd.name,
                     arg.name,
-                    if known.is_empty() { "(none)".to_string() } else { known.join(", ") },
+                    if known.is_empty() {
+                        "(none)".to_string()
+                    } else {
+                        known.join(", ")
+                    },
                 )));
             }
         }

@@ -14,7 +14,10 @@ items:
   files:
   - crates/lib/src/command.rs
   - crates/lib/src/builtins/
-  extra: []
+  extra:
+  - type: github-issue
+    number: 31
+    url: https://github.com/89jobrien/slash/issues/31
 - id: SCL-018
   name: replace-context-with-execution-context
   priority: P1
@@ -27,7 +30,10 @@ items:
   files:
   - crates/lib/src/executor.rs
   - crates/core/src/executor.rs
-  extra: []
+  extra:
+  - type: github-issue
+    number: 32
+    url: https://github.com/89jobrien/slash/issues/32
 - id: SCL-019
   name: program-to-plan-compiler
   priority: P2
@@ -40,7 +46,10 @@ items:
     pipeline's operator to detect error recovery (||). Fix: check program.pipelines[idx-1].operator.
   files:
   - crates/core/src/plan.rs
-  extra: []
+  extra:
+  - type: github-issue
+    number: 34
+    url: https://github.com/89jobrien/slash/issues/34
 - id: SCL-015
   name: update-readme-claude-md
   priority: P2
@@ -53,7 +62,10 @@ items:
   files:
   - README.md
   - CLAUDE.md
-  extra: []
+  extra:
+  - type: github-issue
+    number: 36
+    url: https://github.com/89jobrien/slash/issues/36
 - id: SCL-016
   name: feature-gate-obfsck
   priority: P2
@@ -66,7 +78,10 @@ items:
   files:
   - crates/lib/Cargo.toml
   - crates/lib/src/builtins/mod.rs
-  extra: []
+  extra:
+  - type: github-issue
+    number: 35
+    url: https://github.com/89jobrien/slash/issues/35
 log:
 - date: 20260419:162232
   session: 9

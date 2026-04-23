@@ -30,7 +30,11 @@ impl SlashCommand for Echo {
         if let Some(text) = primary {
             let mut out = text.to_string();
             out.push('\n');
-            return Ok(CommandOutput { stdout: Some(out.into_bytes()), stderr: None, success: true });
+            return Ok(CommandOutput {
+                stdout: Some(out.into_bytes()),
+                stderr: None,
+                success: true,
+            });
         }
 
         // Collect all .text() values.
@@ -43,7 +47,11 @@ impl SlashCommand for Echo {
         if !texts.is_empty() {
             let mut out = texts.join(" ");
             out.push('\n');
-            return Ok(CommandOutput { stdout: Some(out.into_bytes()), stderr: None, success: true });
+            return Ok(CommandOutput {
+                stdout: Some(out.into_bytes()),
+                stderr: None,
+                success: true,
+            });
         }
 
         // Pass-through piped input.
@@ -53,6 +61,10 @@ impl SlashCommand for Echo {
             None => None,
         };
 
-        Ok(CommandOutput { stdout: output, stderr: None, success: true })
+        Ok(CommandOutput {
+            stdout: output,
+            stderr: None,
+            success: true,
+        })
     }
 }

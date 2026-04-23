@@ -1,7 +1,7 @@
 use std::io::Write as _;
 use std::path::PathBuf;
 
-use obfsck::{ObfuscationLevel, obfuscate_text};
+use obfsck::{obfuscate_text, ObfuscationLevel};
 
 use slash_lib::env::SlenvLoader;
 use slash_lib::executor::{Execute, ExecutionError, Executor, PipeValue};

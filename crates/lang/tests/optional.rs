@@ -1,6 +1,6 @@
-use slash_lang::parser::parse;
 use slash_lang::parser::ast::Urgency;
 use slash_lang::parser::errors::ParseError;
+use slash_lang::parser::parse;
 use slash_lang::parser::suffixes::strip_optional;
 
 #[test]
@@ -12,7 +12,13 @@ fn strip_optional_suffix() {
 
 #[test]
 fn double_optional_is_parse_error() {
-    assert_eq!(parse("/foo??"), Err(ParseError::InvalidSuffix { token: "/foo??".to_string(), position: 0 }));
+    assert_eq!(
+        parse("/foo??"),
+        Err(ParseError::InvalidSuffix {
+            token: "/foo??".to_string(),
+            position: 0
+        })
+    );
 }
 
 #[test]

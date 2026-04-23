@@ -2,8 +2,8 @@ use crate::parser::ast::{Command, Op, Pipeline, Program, Redirection};
 use crate::parser::chain::parse_builder_chain;
 use crate::parser::errors::ParseError;
 use crate::parser::lexer::{lex, Token};
-use crate::parser::normalize::parse_test_id;
 use crate::parser::normalize::normalize_name;
+use crate::parser::normalize::parse_test_id;
 use crate::parser::priority::infer_priority;
 use crate::parser::suffixes::{strip_optional, strip_urgency, strip_verbosity};
 
@@ -69,13 +69,19 @@ pub fn parse(input: &str) -> Result<Program, ParseError> {
         let token = &tokens[i];
 
         if after_redirection && !matches!(token, Token::And | Token::Or) {
-            return Err(ParseError::InvalidRedirection { token: token_str(token), position: i });
+            return Err(ParseError::InvalidRedirection {
+                token: token_str(token),
+                position: i,
+            });
         }
 
         match token {
             Token::And | Token::Or => {
                 if commands.is_empty() {
-                    return Err(ParseError::MissingOperator { token: token_str(token), position: i });
+                    return Err(ParseError::MissingOperator {
+                        token: token_str(token),
+                        position: i,
+                    });
                 }
                 let op = match token {
                     Token::And => Op::And,
@@ -93,7 +99,10 @@ pub fn parse(input: &str) -> Result<Program, ParseError> {
 
             Token::Pipe | Token::PipeErr => {
                 if commands.is_empty() {
-                    return Err(ParseError::MissingOperator { token: token_str(token), position: i });
+                    return Err(ParseError::MissingOperator {
+                        token: token_str(token),
+                        position: i,
+                    });
                 }
                 let op = match token {
                     Token::Pipe => Op::Pipe,
@@ -102,7 +111,10 @@ pub fn parse(input: &str) -> Result<Program, ParseError> {
                 };
                 if let Some(last) = commands.last_mut() {
                     if last.pipe.is_some() {
-                        return Err(ParseError::MissingOperator { token: token_str(token), position: i });
+                        return Err(ParseError::MissingOperator {
+                            token: token_str(token),
+                            position: i,
+                        });
                     }
                     last.pipe = Some(op);
                 }
@@ -111,22 +123,41 @@ pub fn parse(input: &str) -> Result<Program, ParseError> {
 
             Token::Redirect | Token::Append => {
                 if commands.is_empty() {
-                    return Err(ParseError::InvalidRedirection { token: token_str(token), position: i });
+                    return Err(ParseError::InvalidRedirection {
+                        token: token_str(token),
+                        position: i,
+                    });
                 }
                 if i + 1 >= tokens.len() {
-                    return Err(ParseError::InvalidRedirection { token: token_str(token), position: i });
+                    return Err(ParseError::InvalidRedirection {
+                        token: token_str(token),
+                        position: i,
+                    });
                 }
                 let target_token = &tokens[i + 1];
                 if matches!(
                     target_token,
-                    Token::And | Token::Or | Token::Pipe | Token::PipeErr | Token::Redirect | Token::Append
+                    Token::And
+                        | Token::Or
+                        | Token::Pipe
+                        | Token::PipeErr
+                        | Token::Redirect
+                        | Token::Append
                 ) {
-                    return Err(ParseError::InvalidRedirection { token: token_str(token), position: i });
+                    return Err(ParseError::InvalidRedirection {
+                        token: token_str(token),
+                        position: i,
+                    });
                 }
                 let target = match target_token {
                     Token::Word(w) => w.clone(),
                     Token::Command(c) => c.clone(),
-                    _ => return Err(ParseError::InvalidRedirection { token: token_str(token), position: i }),
+                    _ => {
+                        return Err(ParseError::InvalidRedirection {
+                            token: token_str(token),
+                            position: i,
+                        })
+                    }
                 };
                 let redirect = if matches!(token, Token::Redirect) {
                     Redirection::Truncate(target)
@@ -142,33 +173,55 @@ pub fn parse(input: &str) -> Result<Program, ParseError> {
 
             Token::Word(w) => {
                 return Err(if w.starts_with('!') {
-                    ParseError::InvalidBang { token: w.clone(), position: i }
+                    ParseError::InvalidBang {
+                        token: w.clone(),
+                        position: i,
+                    }
                 } else {
-                    ParseError::MissingOperator { token: w.clone(), position: i }
+                    ParseError::MissingOperator {
+                        token: w.clone(),
+                        position: i,
+                    }
                 });
             }
 
             Token::Command(raw) => {
                 if let Some(last) = commands.last() {
                     if last.pipe.is_none() {
-                        return Err(ParseError::MissingOperator { token: raw.clone(), position: i });
+                        return Err(ParseError::MissingOperator {
+                            token: raw.clone(),
+                            position: i,
+                        });
                     }
                 }
 
                 // Strip suffixes outer → inner: urgency(!), verbosity(+/-), optional(?)
                 let (after_urgency, urgency) =
-                    strip_urgency(raw).ok_or_else(|| ParseError::InvalidBang { token: raw.clone(), position: i })?;
+                    strip_urgency(raw).ok_or_else(|| ParseError::InvalidBang {
+                        token: raw.clone(),
+                        position: i,
+                    })?;
                 let (after_verbosity, verbosity) = strip_verbosity(after_urgency);
-                let (bare_token, optional) = strip_optional(after_verbosity)
-                    .map_err(|_| ParseError::InvalidSuffix { token: raw.clone(), position: i })?;
+                let (bare_token, optional) =
+                    strip_optional(after_verbosity).map_err(|_| ParseError::InvalidSuffix {
+                        token: raw.clone(),
+                        position: i,
+                    })?;
 
                 // Split command name, primary arg, and builder chain.
-                let parts = parse_builder_chain(bare_token)
-                    .map_err(|_| ParseError::MalformedChain { token: raw.clone(), position: i })?;
+                let parts =
+                    parse_builder_chain(bare_token).map_err(|_| ParseError::MalformedChain {
+                        token: raw.clone(),
+                        position: i,
+                    })?;
                 let (cmd_raw, args) = (parts.name, parts.args);
 
-                if cmd_raw.chars().any(|c| c.is_ascii_digit()) && parse_test_id(&cmd_raw).is_none() {
-                    return Err(ParseError::InvalidDigits { token: raw.clone(), position: i });
+                if cmd_raw.chars().any(|c| c.is_ascii_digit()) && parse_test_id(&cmd_raw).is_none()
+                {
+                    return Err(ParseError::InvalidDigits {
+                        token: raw.clone(),
+                        position: i,
+                    });
                 }
 
                 let name = normalize_name(&cmd_raw);
@@ -197,7 +250,6 @@ pub fn parse(input: &str) -> Result<Program, ParseError> {
 
     Ok(Program { pipelines })
 }
-
 
 pub mod ast;
 pub mod chain;

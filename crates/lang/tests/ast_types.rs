@@ -17,7 +17,10 @@ fn command_new_sets_name_and_priority() {
 #[test]
 fn pipeline_operator_is_none_for_last() {
     let cmd = Command::new("build".into(), Priority::Low);
-    let pipeline = Pipeline { commands: vec![cmd], operator: None };
+    let pipeline = Pipeline {
+        commands: vec![cmd],
+        operator: None,
+    };
     assert!(pipeline.operator.is_none());
 }
 

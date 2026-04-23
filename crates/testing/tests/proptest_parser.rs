@@ -1,4 +1,3 @@
-
 use proptest::prelude::*;
 use slash_lang::parser::ast::{Priority, Urgency};
 use slash_lang::parser::errors::ParseError;
@@ -23,11 +22,11 @@ fn ident() -> impl Strategy<Value = String> {
 fn valid_command_token() -> impl Strategy<Value = String> {
     (
         ident(),
-        proptest::option::of("[a-z]{1,8}"),  // optional chain arg name (no digits)
-        proptest::option::of("[a-z]{0,8}"),  // optional chain arg value
-        0usize..=1usize,                     // 0 or 1 optional `?`
-        0i8..=3i8,                           // verbosity delta
-        0usize..=3usize,                     // urgency bangs
+        proptest::option::of("[a-z]{1,8}"), // optional chain arg name (no digits)
+        proptest::option::of("[a-z]{0,8}"), // optional chain arg value
+        0usize..=1usize,                    // 0 or 1 optional `?`
+        0i8..=3i8,                          // verbosity delta
+        0usize..=3usize,                    // urgency bangs
     )
         .prop_map(|(name, arg_name, arg_val, opt, verb, bangs)| {
             let mut token = format!("/{}", name);
@@ -39,11 +38,17 @@ fn valid_command_token() -> impl Strategy<Value = String> {
                 }
             }
             // Suffix order (inner → outer in the string): optional, verbosity, urgency
-            if opt == 1 { token.push('?'); }
-            if verb > 0 {
-                for _ in 0..verb { token.push('+'); }
+            if opt == 1 {
+                token.push('?');
             }
-            for _ in 0..bangs { token.push('!'); }
+            if verb > 0 {
+                for _ in 0..verb {
+                    token.push('+');
+                }
+            }
+            for _ in 0..bangs {
+                token.push('!');
+            }
             token
         })
 }
