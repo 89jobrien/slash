@@ -1,6 +1,6 @@
 project: slash
 id: slash
-updated: 20260419:162232
+updated: 20260424:000000
 items:
 - id: SCL-014
   name: trait-per-command-validation
@@ -83,6 +83,14 @@ items:
     number: 35
     url: https://github.com/89jobrien/slash/issues/35
 log:
+- date: 20260424:000000
+  session: 10
+  summary: proptest_parser updated to ExecutionContext API; slashcrux bumped to 0.1.2 with to_json() support; slash-lib compile errors resolved.
+  commits:
+  - sha: da18965
+    branch: main
+  - sha: 2aeb3b3
+    branch: main
 - date: 20260419:162232
   session: 9
   summary: handup sweep — migrated to HANDOFF.slash.slash.yaml. Items unchanged; noted plan_error_recovery fix path in SCL-019 description.
