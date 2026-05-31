@@ -75,6 +75,9 @@ pub fn parse(input: &str) -> Result<Program, ParseError> {
             });
         }
 
+        // TODO(#39): And/Or arms duplicate error-check + pipeline-push logic — split
+        // eliminates unreachable!() but adds repetition; consider extracting a
+        // push_pipeline helper if more operators are added
         match token {
             Token::And => {
                 if commands.is_empty() {

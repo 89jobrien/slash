@@ -234,6 +234,7 @@ fn warn_if_secret(key: &str, value: &str) {
 }
 
 const MIN_SECRET_LEN: usize = 32;
+// TODO(#40): rename to ALNUM_MIN_RATIO_NUM/DEN for clarity
 const ALNUM_FRACTION_NUM: usize = 3;
 const ALNUM_FRACTION_DEN: usize = 4;
 
