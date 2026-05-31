@@ -234,9 +234,8 @@ fn warn_if_secret(key: &str, value: &str) {
 }
 
 const MIN_SECRET_LEN: usize = 32;
-// TODO(#40): rename to ALNUM_MIN_RATIO_NUM/DEN for clarity
-const ALNUM_FRACTION_NUM: usize = 3;
-const ALNUM_FRACTION_DEN: usize = 4;
+const ALNUM_MIN_RATIO_NUM: usize = 3;
+const ALNUM_MIN_RATIO_DEN: usize = 4;
 
 fn looks_like_secret(value: &str) -> bool {
     for prefix in SECRET_PREFIXES {
@@ -251,7 +250,7 @@ fn looks_like_secret(value: &str) -> bool {
         let has_mixed_case = value.chars().any(|c| c.is_ascii_uppercase())
             && value.chars().any(|c| c.is_ascii_lowercase());
 
-        if alpha + digit > value.len() * ALNUM_FRACTION_NUM / ALNUM_FRACTION_DEN
+        if alpha + digit > value.len() * ALNUM_MIN_RATIO_NUM / ALNUM_MIN_RATIO_DEN
             && has_mixed_case
             && digit > 0
         {
