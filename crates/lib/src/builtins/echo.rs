@@ -30,7 +30,7 @@ impl SlashCommand for Echo {
         if let Some(text) = primary {
             let mut out = text.to_string();
             out.push('\n');
-            return Ok(CommandOutput::stdout(out.into_bytes()));
+            return Ok(CommandOutput::with_stdout(out.into_bytes()));
         }
 
         // Collect all .text() values.
@@ -43,13 +43,15 @@ impl SlashCommand for Echo {
         if !texts.is_empty() {
             let mut out = texts.join(" ");
             out.push('\n');
-            return Ok(CommandOutput::stdout(out.into_bytes()));
+            return Ok(CommandOutput::with_stdout(out.into_bytes()));
         }
 
         // Pass-through piped input.
         match input {
-            Some(PipeValue::Bytes(b)) => Ok(CommandOutput::stdout(b.clone())),
-            Some(PipeValue::Context(ctx)) => Ok(CommandOutput::stdout(ctx.to_json().into_bytes())),
+            Some(PipeValue::Bytes(b)) => Ok(CommandOutput::with_stdout(b.clone())),
+            Some(PipeValue::Context(ctx)) => {
+                Ok(CommandOutput::with_stdout(ctx.to_json().into_bytes()))
+            }
             None => Ok(CommandOutput::ok()),
         }
     }

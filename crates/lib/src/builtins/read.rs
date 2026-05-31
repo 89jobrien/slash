@@ -30,6 +30,6 @@ impl SlashCommand for Read {
         let content = std::fs::read(path)
             .map_err(|e| ExecutionError::Runner(format!("/read({}): {}", path, e)))?;
 
-        Ok(CommandOutput::stdout(content))
+        Ok(CommandOutput::with_stdout(content))
     }
 }
