@@ -1,46 +1,57 @@
 project: slash
 id: slash
-updated: 20260531.114335
+updated: 20260531.133850
 items: []
 log:
-  - date: 20260531.114335
+  - date: 20260531.133850
+    session: 13
+    summary: >-
+      Tackled GH issues #37-#40 via parallel worktree agents; merged all 4 branches;
+      133 tests pass, zero clippy warnings; pushed main to 66b627e.
+    commits:
+      - sha: 051a714
+        branch: main
+      - sha: 88d5409
+        branch: main
+      - sha: 6403ef8
+        branch: main
+      - sha: 66b627e
+        branch: main
+  - date: 20260424.000000
     session: 12
-    summary: rustqual improvement loop — score 44.1% → 96.5% in 6 iterations; deduped executor/env/command across core/lib, extracted constants, removed unwrap, added CommandOutput helpers, suppressed structural IOSP; 133 tests passing.
+    summary: >-
+      rustqual improvement loop — score 44.1% → 96.5% in 6 iterations; deduped
+      executor/env/command across core/lib, extracted constants, removed unwrap,
+      added CommandOutput helpers, suppressed structural IOSP; 133 tests passing.
     commits: []
-  - date: 20260424.120000
+  - date: 20260424.000000
     session: 11
-    summary: Closed SCL-014/015/016/018/019 — SlashCommand trait validation, slashcrux ExecutionContext integration, obfsck feature gate, README/CLAUDE.md update, slash-core wired.
-    commits:
-      - sha: 09db0b7
-        branch: main
-  - date: 2026-05-10
-    summary: handdown analysis pass — SCL-018 cross-project dependency on slashcrux noted as stable and ready.
+    summary: >-
+      Closed SCL-014/015/016/018/019 — SlashCommand trait validation, slashcrux
+      ExecutionContext integration, obfsck feature gate, README/CLAUDE.md update,
+      slash-core wired.
     commits: []
-  - date: 20260424:000000
+  - date: 20260424.000000
     session: 10
-    summary: proptest_parser updated to ExecutionContext API; slashcrux bumped to 0.1.2 with to_json() support; slash-lib compile errors resolved.
-    commits:
-      - sha: da18965
-        branch: main
-      - sha: 2aeb3b3
-        branch: main
-  - date: 20260419:162232
-    session: 9
-    summary: handup sweep — migrated to HANDOFF.slash.slash.yaml. Items unchanged; noted plan_error_recovery fix path in SCL-019 description.
+    summary: >-
+      proptest_parser updated to ExecutionContext API; slashcrux bumped to 0.1.2
+      with to_json() support; slash-lib compile errors resolved.
     commits: []
-  - date: 20260417:000000
+  - date: 20260419.162232
+    session: 9
+    summary: >-
+      handup sweep — migrated to HANDOFF.slash.slash.yaml. Items unchanged;
+      noted plan_error_recovery fix path in SCL-019 description.
+    commits: []
+  - date: 20260417.000000
     session: 8
-    summary: Identified failing plan_error_recovery test. Root cause documented. SCL-017 closed (slash-core wired). rust-version 1.85 set workspace-wide.
-    commits:
-      - sha: 3ac443e
-        branch: main
-      - sha: ae05217
-        branch: main
-      - sha: 64becb4
-        branch: main
-  - date: 20260412:000000
+    summary: >-
+      Identified failing plan_error_recovery test. Root cause documented.
+      SCL-017 closed (slash-core wired). rust-version 1.85 set workspace-wide.
+    commits: []
+  - date: 20260412.000000
     session: 7
-    summary: Redesigned as AI agent tool orchestration language. SlashCommand trait, CommandRegistry, /obfsck builtin, lazy .slenv loading, 126 tests passing.
-    commits:
-      - sha: 0067906
-        branch: main
+    summary: >-
+      Redesigned as AI agent tool orchestration language. SlashCommand trait,
+      CommandRegistry, /obfsck builtin, lazy .slenv loading, 126 tests passing.
+    commits: []
