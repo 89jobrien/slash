@@ -68,7 +68,7 @@ impl SlashCommand for Find {
 
         let mut out = result;
         out.push('\n');
-        Ok(CommandOutput::stdout(out.into_bytes()))
+        Ok(CommandOutput::with_stdout(out.into_bytes()))
     }
 }
 

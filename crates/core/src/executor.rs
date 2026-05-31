@@ -37,9 +37,8 @@ pub struct CommandOutput {
 }
 
 impl CommandOutput {
-    // TODO(#37): consider renaming to `with_stdout` to avoid shadowing the field name
     /// Successful output with stdout bytes.
-    pub fn stdout(data: Vec<u8>) -> Self {
+    pub fn with_stdout(data: Vec<u8>) -> Self {
         Self {
             stdout: Some(data),
             stderr: None,
