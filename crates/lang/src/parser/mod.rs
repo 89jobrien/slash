@@ -76,21 +76,32 @@ pub fn parse(input: &str) -> Result<Program, ParseError> {
         }
 
         match token {
-            Token::And | Token::Or => {
+            Token::And => {
                 if commands.is_empty() {
                     return Err(ParseError::MissingOperator {
                         token: token_str(token),
                         position: i,
                     });
                 }
-                let op = match token {
-                    Token::And => Op::And,
-                    Token::Or => Op::Or,
-                    _ => unreachable!(),
-                };
                 pipelines.push(Pipeline {
                     commands,
-                    operator: Some(op),
+                    operator: Some(Op::And),
+                });
+                commands = Vec::new();
+                after_redirection = false;
+                i += 1;
+            }
+
+            Token::Or => {
+                if commands.is_empty() {
+                    return Err(ParseError::MissingOperator {
+                        token: token_str(token),
+                        position: i,
+                    });
+                }
+                pipelines.push(Pipeline {
+                    commands,
+                    operator: Some(Op::Or),
                 });
                 commands = Vec::new();
                 after_redirection = false;
@@ -104,10 +115,10 @@ pub fn parse(input: &str) -> Result<Program, ParseError> {
                         position: i,
                     });
                 }
-                let op = match token {
-                    Token::Pipe => Op::Pipe,
-                    Token::PipeErr => Op::PipeErr,
-                    _ => unreachable!(),
+                let op = if matches!(token, Token::PipeErr) {
+                    Op::PipeErr
+                } else {
+                    Op::Pipe
                 };
                 if let Some(last) = commands.last_mut() {
                     if last.pipe.is_some() {

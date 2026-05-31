@@ -1,6 +1,7 @@
 use crate::parser::ast::Arg;
 
 /// Result of parsing a builder chain: command name, optional primary arg, and method args.
+#[derive(Debug, Clone)]
 pub struct ChainParts {
     pub name: String,
     pub primary: Option<String>,
@@ -24,7 +25,7 @@ pub fn parse_builder_chain(bare: &str) -> Result<ChainParts, ()> {
     let first_dot = find_dot_at_depth_zero(s);
 
     if let Some(paren_pos) = first_open {
-        if first_dot.is_none() || paren_pos < first_dot.unwrap() {
+        if first_dot.map_or(true, |dot| paren_pos < dot) {
             // Primary arg present: `/cmd(value)...`
             let cmd_name = &s[..paren_pos];
             let rest = &s[paren_pos..];

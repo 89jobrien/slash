@@ -63,20 +63,12 @@ impl SlashCommand for Find {
         };
 
         if result.is_empty() {
-            return Ok(CommandOutput {
-                stdout: None,
-                stderr: None,
-                success: true,
-            });
+            return Ok(CommandOutput::ok());
         }
 
         let mut out = result;
         out.push('\n');
-        Ok(CommandOutput {
-            stdout: Some(out.into_bytes()),
-            stderr: None,
-            success: true,
-        })
+        Ok(CommandOutput::stdout(out.into_bytes()))
     }
 }
 
@@ -92,6 +84,7 @@ fn glob_walk(pattern: &str) -> Result<Vec<PathBuf>, ExecutionError> {
     Ok(results)
 }
 
+// qual:allow(iosp) reason: "recursive directory walker inherently mixes traversal logic with I/O"
 fn walk_recursive(dir: &PathBuf, parts: &[&str], depth: usize, results: &mut Vec<PathBuf>) {
     if depth >= parts.len() {
         return;
@@ -142,6 +135,7 @@ fn glob_matches(pattern: &str, name: &str) -> bool {
     glob_match_inner(&p, 0, &n, 0)
 }
 
+// qual:allow(iosp) reason: "recursive glob matching inherently mixes pattern logic with calls"
 fn glob_match_inner(p: &[char], pi: usize, n: &[char], ni: usize) -> bool {
     if pi == p.len() {
         return ni == n.len();

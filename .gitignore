@@ -2,4 +2,11 @@
 docs/.DS_Store
 .DS_Store
 target/
-.ctx/
+
+# handoff-begin
+.ctx/*
+!.ctx/HANDOFF.*.yaml
+.ctx/HANDOFF.*.state.yaml
+!.ctx/handoff.*.config.toml.example
+.ctx/.initialized
+# handoff-end

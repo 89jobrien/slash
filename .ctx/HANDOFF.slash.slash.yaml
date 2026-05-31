@@ -1,113 +1,46 @@
 project: slash
 id: slash
-updated: 20260424:000000
-items:
-- id: SCL-014
-  name: trait-per-command-validation
-  priority: P1
-  status: open
-  title: Trait-per-command method validation
-  description: |
-    Each builtin should define typed methods via its own trait, with
-    compile-time validation that .method() calls are valid for the command.
-    Currently methods are just string args interpreted by each handler.
-  files:
-  - crates/lib/src/command.rs
-  - crates/lib/src/builtins/
-  extra:
-  - type: github-issue
-    number: 31
-    url: https://github.com/89jobrien/slash/issues/31
-- id: SCL-018
-  name: replace-context-with-execution-context
-  priority: P1
-  status: open
-  title: Replace slash-lib Context with slashcrux ExecutionContext
-  description: |
-    ExecutionContext in slashcrux replaces the hand-rolled Context type in
-    executor.rs. Update executor.rs optional-chain accumulation to use
-    slashcrux::ExecutionContext (IndexMap<String, Option<Value>>).
-  files:
-  - crates/lib/src/executor.rs
-  - crates/core/src/executor.rs
-  extra:
-  - type: github-issue
-    number: 32
-    url: https://github.com/89jobrien/slash/issues/32
-- id: SCL-019
-  name: program-to-plan-compiler
-  priority: P2
-  status: open
-  title: Implement Program→Plan compiler in slash-core (fixes plan_error_recovery)
-  description: |
-    plan.rs scaffolded in slash-core but needs a complete implementation mapping
-    Op::And→sequential, Op::Or→recovery, Op::Pipe→pipe, optional-chain→ExecutionContext.
-    Known bug: program_to_plan checks current pipeline.operator instead of previous
-    pipeline's operator to detect error recovery (||). Fix: check program.pipelines[idx-1].operator.
-  files:
-  - crates/core/src/plan.rs
-  extra:
-  - type: github-issue
-    number: 34
-    url: https://github.com/89jobrien/slash/issues/34
-- id: SCL-015
-  name: update-readme-claude-md
-  priority: P2
-  status: open
-  title: Update README and CLAUDE.md for new tool orchestration model
-  description: |
-    README still describes the old parser-only project. CLAUDE.md needs updates
-    for the new builtins, env resolution, obfsck integration, and slashcrux/slash-core
-    architecture.
-  files:
-  - README.md
-  - CLAUDE.md
-  extra:
-  - type: github-issue
-    number: 36
-    url: https://github.com/89jobrien/slash/issues/36
-- id: SCL-016
-  name: feature-gate-obfsck
-  priority: P2
-  status: open
-  title: Feature-gate obfsck dependency to reduce default compile time
-  description: |
-    obfsck pulls in heavy deps via its default features. Need to either add a
-    feature gate in obfsck for core-only use, or feature-gate the /obfsck builtin
-    in slash-lib behind a cargo feature.
-  files:
-  - crates/lib/Cargo.toml
-  - crates/lib/src/builtins/mod.rs
-  extra:
-  - type: github-issue
-    number: 35
-    url: https://github.com/89jobrien/slash/issues/35
+updated: 20260531.114335
+items: []
 log:
-- date: 20260424:000000
-  session: 10
-  summary: proptest_parser updated to ExecutionContext API; slashcrux bumped to 0.1.2 with to_json() support; slash-lib compile errors resolved.
-  commits:
-  - sha: da18965
-    branch: main
-  - sha: 2aeb3b3
-    branch: main
-- date: 20260419:162232
-  session: 9
-  summary: handup sweep — migrated to HANDOFF.slash.slash.yaml. Items unchanged; noted plan_error_recovery fix path in SCL-019 description.
-  commits: []
-- date: 20260417:000000
-  session: 8
-  summary: Identified failing plan_error_recovery test. Root cause documented. SCL-017 closed (slash-core wired). rust-version 1.85 set workspace-wide.
-  commits:
-  - sha: 3ac443e
-    branch: main
-  - sha: ae05217
-    branch: main
-  - sha: 64becb4
-    branch: main
-- date: 20260412:000000
-  session: 7
-  summary: Redesigned as AI agent tool orchestration language. SlashCommand trait, CommandRegistry, /obfsck builtin, lazy .slenv loading, 126 tests passing.
-  commits:
-  - sha: 0067906
-    branch: main
+  - date: 20260531.114335
+    session: 12
+    summary: rustqual improvement loop — score 44.1% → 96.5% in 6 iterations; deduped executor/env/command across core/lib, extracted constants, removed unwrap, added CommandOutput helpers, suppressed structural IOSP; 133 tests passing.
+    commits: []
+  - date: 20260424.120000
+    session: 11
+    summary: Closed SCL-014/015/016/018/019 — SlashCommand trait validation, slashcrux ExecutionContext integration, obfsck feature gate, README/CLAUDE.md update, slash-core wired.
+    commits:
+      - sha: 09db0b7
+        branch: main
+  - date: 2026-05-10
+    summary: handdown analysis pass — SCL-018 cross-project dependency on slashcrux noted as stable and ready.
+    commits: []
+  - date: 20260424:000000
+    session: 10
+    summary: proptest_parser updated to ExecutionContext API; slashcrux bumped to 0.1.2 with to_json() support; slash-lib compile errors resolved.
+    commits:
+      - sha: da18965
+        branch: main
+      - sha: 2aeb3b3
+        branch: main
+  - date: 20260419:162232
+    session: 9
+    summary: handup sweep — migrated to HANDOFF.slash.slash.yaml. Items unchanged; noted plan_error_recovery fix path in SCL-019 description.
+    commits: []
+  - date: 20260417:000000
+    session: 8
+    summary: Identified failing plan_error_recovery test. Root cause documented. SCL-017 closed (slash-core wired). rust-version 1.85 set workspace-wide.
+    commits:
+      - sha: 3ac443e
+        branch: main
+      - sha: ae05217
+        branch: main
+      - sha: 64becb4
+        branch: main
+  - date: 20260412:000000
+    session: 7
+    summary: Redesigned as AI agent tool orchestration language. SlashCommand trait, CommandRegistry, /obfsck builtin, lazy .slenv loading, 126 tests passing.
+    commits:
+      - sha: 0067906
+        branch: main

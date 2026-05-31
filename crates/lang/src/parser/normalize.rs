@@ -15,11 +15,12 @@ pub fn normalize_name(raw: &str) -> String {
 }
 
 pub fn parse_test_id(raw: &str) -> Option<u32> {
+    const TEST_PREFIX_LEN: usize = "test".len();
     let s = raw.trim_start_matches('/');
     if !s.to_ascii_lowercase().starts_with("test") {
         return None;
     }
-    let tail = s.get(4..)?;
+    let tail = s.get(TEST_PREFIX_LEN..)?;
     let digits = tail.trim_start_matches(['-', '_']);
     if digits.is_empty() {
         return None;

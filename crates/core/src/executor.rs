@@ -36,6 +36,26 @@ pub struct CommandOutput {
     pub success: bool,
 }
 
+impl CommandOutput {
+    /// Successful output with stdout bytes.
+    pub fn stdout(data: Vec<u8>) -> Self {
+        Self {
+            stdout: Some(data),
+            stderr: None,
+            success: true,
+        }
+    }
+
+    /// Successful output with no data.
+    pub fn ok() -> Self {
+        Self {
+            stdout: None,
+            stderr: None,
+            success: true,
+        }
+    }
+}
+
 /// Errors that can occur during execution.
 #[derive(Debug)]
 pub enum ExecutionError {

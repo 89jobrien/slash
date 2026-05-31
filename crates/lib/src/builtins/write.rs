@@ -44,6 +44,7 @@ impl SlashCommand for Write {
 
 fn write_data(path: &str, data: &[u8], args: &[Arg]) -> Result<CommandOutput, ExecutionError> {
     let append = args.iter().any(|a| a.name == "append");
+    let map_err = |e: std::io::Error| ExecutionError::Runner(format!("/write({}): {}", path, e));
 
     if append {
         use std::io::Write as _;
@@ -51,17 +52,11 @@ fn write_data(path: &str, data: &[u8], args: &[Arg]) -> Result<CommandOutput, Ex
             .create(true)
             .append(true)
             .open(path)
-            .map_err(|e| ExecutionError::Runner(format!("/write({}): {}", path, e)))?;
-        file.write_all(data)
-            .map_err(|e| ExecutionError::Runner(format!("/write({}): {}", path, e)))?;
+            .map_err(&map_err)?;
+        file.write_all(data).map_err(map_err)?;
     } else {
-        std::fs::write(path, data)
-            .map_err(|e| ExecutionError::Runner(format!("/write({}): {}", path, e)))?;
+        std::fs::write(path, data).map_err(map_err)?;
     }
 
-    Ok(CommandOutput {
-        stdout: None,
-        stderr: None,
-        success: true,
-    })
+    Ok(CommandOutput::ok())
 }

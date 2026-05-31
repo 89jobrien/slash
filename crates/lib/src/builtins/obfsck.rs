@@ -56,10 +56,6 @@ impl SlashCommand for Obfsck {
 
         let (redacted, _map) = obfuscate_text(&text, level);
 
-        Ok(CommandOutput {
-            stdout: Some(redacted.into_bytes()),
-            stderr: None,
-            success: true,
-        })
+        Ok(CommandOutput::stdout(redacted.into_bytes()))
     }
 }

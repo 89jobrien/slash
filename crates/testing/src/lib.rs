@@ -2,6 +2,21 @@ use proptest::prelude::*;
 use proptest::test_runner::{Config as ProptestConfig, FileFailurePersistence};
 
 // ---------------------------------------------------------------------------
+// Profile case counts
+// ---------------------------------------------------------------------------
+
+const QUICK_CASES: u32 = 32;
+const DEFAULT_CASES: u32 = 256;
+const THOROUGH_CASES: u32 = 2048;
+const CI_CASES: u32 = 512;
+const QUICK_SHRINK: u32 = 128;
+const DEFAULT_SHRINK: u32 = 512;
+const THOROUGH_SHRINK: u32 = 2048;
+const CI_SHRINK: u32 = 512;
+const MAX_VERBOSITY: i8 = 3;
+const MAX_URGENCY: usize = 3;
+
+// ---------------------------------------------------------------------------
 // Harness profiles
 // ---------------------------------------------------------------------------
 
@@ -38,21 +53,23 @@ impl Profile {
         }
     }
 
+    // qual:allow(dry) reason: "enum-to-constant mapping is clearest as match"
     pub fn cases(self) -> u32 {
         match self {
-            Self::Quick => 32,
-            Self::Default => 256,
-            Self::Thorough => 2048,
-            Self::Ci => 512,
+            Self::Quick => QUICK_CASES,
+            Self::Default => DEFAULT_CASES,
+            Self::Thorough => THOROUGH_CASES,
+            Self::Ci => CI_CASES,
         }
     }
 
+    // qual:allow(dry) reason: "enum-to-constant mapping is clearest as match"
     pub fn max_shrink_iters(self) -> u32 {
         match self {
-            Self::Quick => 128,
-            Self::Default => 512,
-            Self::Thorough => 2048,
-            Self::Ci => 512,
+            Self::Quick => QUICK_SHRINK,
+            Self::Default => DEFAULT_SHRINK,
+            Self::Thorough => THOROUGH_SHRINK,
+            Self::Ci => CI_SHRINK,
         }
     }
 }
@@ -102,8 +119,8 @@ pub fn valid_command_token() -> impl Strategy<Value = String> {
         proptest::option::of("[a-z]{1,8}"),
         proptest::option::of("[a-z]{0,8}"),
         0usize..=1usize,
-        0i8..=3i8,
-        0usize..=3usize,
+        0i8..=MAX_VERBOSITY,
+        0usize..=MAX_URGENCY,
     )
         .prop_map(|(name, arg_name, arg_val, opt, verb, bangs)| {
             let mut token = format!("/{}", name);

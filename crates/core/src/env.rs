@@ -64,6 +64,9 @@ impl SlenvLoader {
 
     /// Resolve `$KEY` and `${KEY}` references in a string.
     pub fn resolve(&self, input: &str) -> String {
+        // Overhead for `${` prefix + `}` suffix in braced var references.
+        const BRACE_OVERHEAD: usize = 3;
+
         let mut result = String::with_capacity(input.len());
         let bytes = input.as_bytes();
         let len = bytes.len();
@@ -78,9 +81,9 @@ impl SlenvLoader {
                             warn_if_secret(key, &val);
                             result.push_str(&val);
                         } else {
-                            result.push_str(&input[i..i + 3 + close]);
+                            result.push_str(&input[i..i + BRACE_OVERHEAD + close]);
                         }
-                        i += 3 + close;
+                        i += BRACE_OVERHEAD + close;
                         continue;
                     }
                 } else if bytes[i + 1].is_ascii_alphabetic() || bytes[i + 1] == b'_' {
@@ -230,23 +233,27 @@ fn warn_if_secret(key: &str, value: &str) {
     }
 }
 
+const MIN_SECRET_LEN: usize = 32;
+const ALNUM_FRACTION_NUM: usize = 3;
+const ALNUM_FRACTION_DEN: usize = 4;
+
 fn looks_like_secret(value: &str) -> bool {
-    // Check known prefixes.
     for prefix in SECRET_PREFIXES {
         if value.starts_with(prefix) {
             return true;
         }
     }
 
-    // High entropy heuristic: long alphanumeric strings (32+ chars, mixed case/digits).
-    if value.len() >= 32 && value.is_ascii() {
+    if value.len() >= MIN_SECRET_LEN && value.is_ascii() {
         let alpha = value.chars().filter(|c| c.is_ascii_alphabetic()).count();
         let digit = value.chars().filter(|c| c.is_ascii_digit()).count();
         let has_mixed_case = value.chars().any(|c| c.is_ascii_uppercase())
             && value.chars().any(|c| c.is_ascii_lowercase());
 
-        // Looks like a key if it's mostly alphanumeric with mixed case and digits.
-        if alpha + digit > value.len() * 3 / 4 && has_mixed_case && digit > 0 {
+        if alpha + digit > value.len() * ALNUM_FRACTION_NUM / ALNUM_FRACTION_DEN
+            && has_mixed_case
+            && digit > 0
+        {
             return true;
         }
     }

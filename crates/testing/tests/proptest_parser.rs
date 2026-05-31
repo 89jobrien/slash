@@ -6,6 +6,9 @@ use slash_lang::parser::parse;
 use slash_lang::parser::priority::infer_priority;
 use slash_lang::parser::suffixes::{strip_optional, strip_urgency, strip_verbosity};
 
+const MAX_VERBOSITY: i8 = 3;
+const MAX_URGENCY: usize = 3;
+
 // ---------------------------------------------------------------------------
 // Strategies
 // ---------------------------------------------------------------------------
@@ -25,8 +28,8 @@ fn valid_command_token() -> impl Strategy<Value = String> {
         proptest::option::of("[a-z]{1,8}"), // optional chain arg name (no digits)
         proptest::option::of("[a-z]{0,8}"), // optional chain arg value
         0usize..=1usize,                    // 0 or 1 optional `?`
-        0i8..=3i8,                          // verbosity delta
-        0usize..=3usize,                    // urgency bangs
+        0i8..=MAX_VERBOSITY,                // verbosity delta
+        0usize..=MAX_URGENCY,               // urgency bangs
     )
         .prop_map(|(name, arg_name, arg_val, opt, verb, bangs)| {
             let mut token = format!("/{}", name);

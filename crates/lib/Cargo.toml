@@ -15,6 +15,7 @@ default = ["obfsck"]
 obfsck = ["dep:obfsck-lib"]
 
 [dependencies]
+slash-core = { workspace = true }
 dotenvy = "0.15"
 obfsck-lib = { package = "obfsck", git = "https://github.com/89jobrien/obfsck", optional = true }
 serde_json = "1.0"

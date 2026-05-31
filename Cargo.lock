@@ -2102,6 +2102,7 @@ dependencies = [
  "serde_json",
  "slash-lang",
  "slash-testing",
+ "slashcrux",
 ]
 
 [[package]]
@@ -2120,6 +2121,7 @@ dependencies = [
  "dotenvy",
  "obfsck",
  "serde_json",
+ "slash-core",
  "slash-lang",
  "slash-testing",
  "slashcrux",
