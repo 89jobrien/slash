@@ -1,8 +1,17 @@
 project: slash
 id: slash
-updated: 20260531.133850
+updated: 20260531.163744
 items: []
 log:
+  - date: 20260531.163744
+    session: 14
+    summary: >-
+      Brainstormed and implemented structural variable expansion — Segment type,
+      Token::VarRef/Interpolated, Vec<Segment> in AST, resolve_segments() in
+      SlenvLoader; 142 tests pass, zero clippy warnings; e2bea8c on main.
+    commits:
+      - sha: e2bea8c
+        branch: main
   - date: 20260531.133850
     session: 13
     summary: >-
