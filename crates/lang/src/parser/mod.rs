@@ -75,38 +75,15 @@ pub fn parse(input: &str) -> Result<Program, ParseError> {
             });
         }
 
-        // TODO(#39): And/Or arms duplicate error-check + pipeline-push logic — split
-        // eliminates unreachable!() but adds repetition; consider extracting a
-        // push_pipeline helper if more operators are added
         match token {
             Token::And => {
-                if commands.is_empty() {
-                    return Err(ParseError::MissingOperator {
-                        token: token_str(token),
-                        position: i,
-                    });
-                }
-                pipelines.push(Pipeline {
-                    commands,
-                    operator: Some(Op::And),
-                });
-                commands = Vec::new();
+                push_pipeline(&mut commands, &mut pipelines, Op::And, token, i)?;
                 after_redirection = false;
                 i += 1;
             }
 
             Token::Or => {
-                if commands.is_empty() {
-                    return Err(ParseError::MissingOperator {
-                        token: token_str(token),
-                        position: i,
-                    });
-                }
-                pipelines.push(Pipeline {
-                    commands,
-                    operator: Some(Op::Or),
-                });
-                commands = Vec::new();
+                push_pipeline(&mut commands, &mut pipelines, Op::Or, token, i)?;
                 after_redirection = false;
                 i += 1;
             }
@@ -272,6 +249,26 @@ pub mod lexer;
 pub mod normalize;
 pub mod priority;
 pub mod suffixes;
+
+fn push_pipeline(
+    commands: &mut Vec<Command>,
+    pipelines: &mut Vec<Pipeline>,
+    op: Op,
+    token: &Token,
+    position: usize,
+) -> Result<(), ParseError> {
+    if commands.is_empty() {
+        return Err(ParseError::MissingOperator {
+            token: token_str(token),
+            position,
+        });
+    }
+    pipelines.push(Pipeline {
+        commands: std::mem::take(commands),
+        operator: Some(op),
+    });
+    Ok(())
+}
 
 fn token_str(token: &Token) -> String {
     match token {
