@@ -478,12 +478,11 @@ proptest! {
 proptest! {
     #![proptest_config(slash_testing::config())]
 
-    /// lex() never panics and always returns Ok.
+    /// lex() never panics (may return Err for malformed variable refs).
     #[test]
     fn lex_never_panics(s in ".*") {
         use slash_lang::parser::lexer::lex;
-        let result = lex(&s);
-        prop_assert!(result.is_ok());
+        let _ = lex(&s);
     }
 
     /// lex() on strings without parens produces the same count as split_whitespace.
@@ -496,14 +495,17 @@ proptest! {
         prop_assert_eq!(tokens.len(), expected, "input={:?}", s);
     }
 
-    /// A string with no ASCII whitespace lexes to exactly one token.
+    /// A string with no ASCII whitespace lexes to exactly one token (if valid).
     /// Uses ASCII printable chars only to avoid Unicode whitespace (e.g. vertical tab \x0B)
     /// that split_whitespace() also splits on.
     #[test]
     fn lex_no_whitespace_gives_one_token(s in "[!-~]{1,30}") {
         // [!-~] is printable ASCII 0x21..=0x7E — no whitespace of any kind
         use slash_lang::parser::lexer::lex;
-        let tokens = lex(&s).unwrap();
+        let tokens = match lex(&s) {
+            Ok(t) => t,
+            Err(_) => return Ok(()), // unclosed ${...} is a valid parse error
+        };
         prop_assert_eq!(tokens.len(), 1, "input={:?}", s);
     }
 
@@ -515,13 +517,21 @@ proptest! {
         let rejoined = tokens
             .iter()
             .map(|t| match t {
-                Token::Command(s) | Token::Word(s) => s.as_str(),
-                Token::Pipe => "|",
-                Token::PipeErr => "|&",
-                Token::And => "&&",
-                Token::Or => "||",
-                Token::Redirect => ">",
-                Token::Append => ">>",
+                Token::Command(s) | Token::Word(s) => s.clone(),
+                Token::VarRef(k) => format!("${k}"),
+                Token::Interpolated(segs) => segs
+                    .iter()
+                    .map(|s| match s {
+                        slash_lang::parser::segment::Segment::Literal(l) => l.clone(),
+                        slash_lang::parser::segment::Segment::VarRef(k) => format!("${k}"),
+                    })
+                    .collect(),
+                Token::Pipe => "|".to_string(),
+                Token::PipeErr => "|&".to_string(),
+                Token::And => "&&".to_string(),
+                Token::Or => "||".to_string(),
+                Token::Redirect => ">".to_string(),
+                Token::Append => ">>".to_string(),
             })
             .collect::<Vec<_>>()
             .join(" ");

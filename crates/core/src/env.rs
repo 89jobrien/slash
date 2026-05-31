@@ -62,6 +62,27 @@ impl SlenvLoader {
         }
     }
 
+    /// Resolve a sequence of pre-parsed segments into a single string.
+    pub fn resolve_segments(&self, segments: &[slash_lang::parser::segment::Segment]) -> String {
+        use slash_lang::parser::segment::Segment;
+        let mut result = String::new();
+        for seg in segments {
+            match seg {
+                Segment::Literal(lit) => result.push_str(lit),
+                Segment::VarRef(key) => {
+                    if let Some(val) = self.lookup(key) {
+                        warn_if_secret(key, &val);
+                        result.push_str(&val);
+                    } else {
+                        result.push('$');
+                        result.push_str(key);
+                    }
+                }
+            }
+        }
+        result
+    }
+
     /// Resolve `$KEY` and `${KEY}` references in a string.
     pub fn resolve(&self, input: &str) -> String {
         // Overhead for `${` prefix + `}` suffix in braced var references.

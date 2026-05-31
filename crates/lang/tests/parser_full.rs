@@ -68,9 +68,9 @@ fn builder_args_parsed_correctly() {
     assert_eq!(cmd.name, "build");
     assert_eq!(cmd.args.len(), 3);
     assert_eq!(cmd.args[0].name, "target");
-    assert_eq!(cmd.args[0].value.as_deref(), Some("release"));
+    assert_eq!(cmd.args[0].value_str().as_deref(), Some("release"));
     assert_eq!(cmd.args[1].name, "jobs");
-    assert_eq!(cmd.args[1].value.as_deref(), Some("4"));
+    assert_eq!(cmd.args[1].value_str().as_deref(), Some("4"));
     assert_eq!(cmd.args[2].name, "lto");
     assert!(cmd.args[2].value.is_none());
 }

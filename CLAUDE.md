@@ -47,8 +47,9 @@ Build without it: `cargo build -p slash-lib --no-default-features`.
 
 ### Key design constraints:
 
-- Tokenization is ASCII whitespace only — no quoting, no escaping, no
-  variable expansion.
+- Tokenization is ASCII whitespace only — no quoting, no escaping.
+  Variable references (`$KEY`, `${KEY}`) are recognized structurally at
+  lex time but not resolved until execution.
 - Priority is inferred from the **shape** of the raw command token
   (casing/separators), not declared explicitly.
 - Urgency (`!`/`!!`/`!!!`) is a trailing suffix token, not a prefix.

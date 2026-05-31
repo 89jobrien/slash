@@ -10,5 +10,5 @@ fn parses_single_command() {
     assert_eq!(cmd.priority, Priority::Low);
     assert_eq!(cmd.args.len(), 1);
     assert_eq!(cmd.args[0].name, "flag");
-    assert_eq!(cmd.args[0].value.as_deref(), Some("value"));
+    assert_eq!(cmd.args[0].value_str().as_deref(), Some("value"));
 }

@@ -34,10 +34,10 @@ impl SlashCommand for Echo {
         }
 
         // Collect all .text() values.
-        let texts: Vec<&str> = args
+        let texts: Vec<String> = args
             .iter()
             .filter(|a| a.name == "text")
-            .filter_map(|a| a.value.as_deref())
+            .filter_map(|a| a.value_str())
             .collect();
 
         if !texts.is_empty() {

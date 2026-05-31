@@ -55,7 +55,7 @@ use crate::parser::suffixes::{strip_optional, strip_urgency, strip_verbosity};
 /// assert_eq!(cmd.priority, Priority::High);
 /// assert_eq!(cmd.urgency, Urgency::Low);
 /// assert_eq!(cmd.args[0].name, "target");
-/// assert_eq!(cmd.args[0].value.as_deref(), Some("release"));
+/// assert_eq!(cmd.args[0].value_str().as_deref(), Some("release"));
 /// ```
 #[must_use = "parsing produces a Program AST; ignoring it is likely a bug"]
 pub fn parse(input: &str) -> Result<Program, ParseError> {
@@ -143,6 +143,14 @@ pub fn parse(input: &str) -> Result<Program, ParseError> {
                 let target = match target_token {
                     Token::Word(w) => w.clone(),
                     Token::Command(c) => c.clone(),
+                    Token::VarRef(k) => format!("${k}"),
+                    Token::Interpolated(segs) => segs
+                        .iter()
+                        .map(|s| match s {
+                            segment::Segment::Literal(l) => l.clone(),
+                            segment::Segment::VarRef(k) => format!("${k}"),
+                        })
+                        .collect(),
                     _ => {
                         return Err(ParseError::InvalidRedirection {
                             token: token_str(token),
@@ -173,6 +181,13 @@ pub fn parse(input: &str) -> Result<Program, ParseError> {
                         token: w.clone(),
                         position: i,
                     }
+                });
+            }
+
+            Token::VarRef(_) | Token::Interpolated(_) => {
+                return Err(ParseError::MissingOperator {
+                    token: token_str(token),
+                    position: i,
                 });
             }
 
@@ -248,6 +263,7 @@ pub mod errors;
 pub mod lexer;
 pub mod normalize;
 pub mod priority;
+pub mod segment;
 pub mod suffixes;
 
 fn push_pipeline(
@@ -273,6 +289,14 @@ fn push_pipeline(
 fn token_str(token: &Token) -> String {
     match token {
         Token::Command(s) | Token::Word(s) => s.clone(),
+        Token::VarRef(k) => format!("${k}"),
+        Token::Interpolated(segs) => segs
+            .iter()
+            .map(|s| match s {
+                segment::Segment::Literal(l) => l.clone(),
+                segment::Segment::VarRef(k) => format!("${k}"),
+            })
+            .collect(),
         Token::Pipe => "|".to_string(),
         Token::PipeErr => "|&".to_string(),
         Token::And => "&&".to_string(),

@@ -36,7 +36,7 @@ impl SlashCommand for Find {
         let content_filter = args
             .iter()
             .find(|a| a.name == "content")
-            .and_then(|a| a.value.as_deref());
+            .and_then(|a| a.value_str());
 
         let paths = glob_walk(pattern)?;
 
@@ -46,7 +46,7 @@ impl SlashCommand for Find {
             for path in &paths {
                 if let Ok(content) = std::fs::read_to_string(path) {
                     for (line_num, line) in content.lines().enumerate() {
-                        if line.contains(needle) {
+                        if line.contains(needle.as_str()) {
                             matches.push(format!("{}:{}:{}", path.display(), line_num + 1, line));
                         }
                     }

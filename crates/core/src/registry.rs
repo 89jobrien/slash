@@ -52,7 +52,7 @@ impl CommandRunner for CommandRegistry {
             .ok_or_else(|| ExecutionError::Runner(format!("unknown command: /{}", cmd.name)))?;
 
         // Resolve $KEY in primary arg.
-        let primary = cmd.primary.as_ref().map(|p| self.env.resolve(p));
+        let primary = cmd.primary.as_ref().map(|p| self.env.resolve_segments(p));
 
         // Resolve $KEY in all arg values.
         let resolved_args: Vec<slash_lang::parser::ast::Arg> = cmd
@@ -60,7 +60,11 @@ impl CommandRunner for CommandRegistry {
             .iter()
             .map(|a| slash_lang::parser::ast::Arg {
                 name: a.name.clone(),
-                value: a.value.as_ref().map(|v| self.env.resolve(v)),
+                value: a.value.as_ref().map(|v| {
+                    vec![slash_lang::parser::segment::Segment::Literal(
+                        self.env.resolve_segments(v),
+                    )]
+                }),
             })
             .collect();
 

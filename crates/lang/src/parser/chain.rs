@@ -1,10 +1,11 @@
 use crate::parser::ast::Arg;
+use crate::parser::segment::{segment, Segment};
 
 /// Result of parsing a builder chain: command name, optional primary arg, and method args.
 #[derive(Debug, Clone)]
 pub struct ChainParts {
     pub name: String,
-    pub primary: Option<String>,
+    pub primary: Option<Vec<Segment>>,
     pub args: Vec<Arg>,
 }
 
@@ -36,7 +37,7 @@ pub fn parse_builder_chain(bare: &str) -> Result<ChainParts, ()> {
             let primary = if primary_val.is_empty() {
                 None
             } else {
-                Some(primary_val.to_string())
+                Some(segment(primary_val).map_err(|_| ())?)
             };
 
             let args = if let Some(after_dot) = remainder.strip_prefix('.') {
@@ -154,20 +155,21 @@ fn split_segments(chain: &str) -> Result<Vec<&str>, ()> {
 /// `flag()`   → `Arg { name: "flag", value: None }`
 /// `flag`     → `Arg { name: "flag", value: None }`
 /// Returns `Err(())` if the segment contains `(` without a matching `)`.
-fn parse_arg(segment: &str) -> Result<Arg, ()> {
-    if let Some((name, rest)) = segment.split_once('(') {
-        let value = rest.strip_suffix(')').ok_or(())?;
+fn parse_arg(seg: &str) -> Result<Arg, ()> {
+    if let Some((name, rest)) = seg.split_once('(') {
+        let value_str = rest.strip_suffix(')').ok_or(())?;
+        let value = if value_str.is_empty() {
+            None
+        } else {
+            Some(segment(value_str).map_err(|_| ())?)
+        };
         Ok(Arg {
             name: name.to_string(),
-            value: if value.is_empty() {
-                None
-            } else {
-                Some(value.to_string())
-            },
+            value,
         })
     } else {
         Ok(Arg {
-            name: segment.to_string(),
+            name: seg.to_string(),
             value: None,
         })
     }

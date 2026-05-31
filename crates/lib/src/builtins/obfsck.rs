@@ -34,10 +34,10 @@ impl SlashCommand for Obfsck {
         let level_str = args
             .iter()
             .find(|a| a.name == "level")
-            .and_then(|a| a.value.as_deref())
-            .unwrap_or("standard");
+            .and_then(|a| a.value_str())
+            .unwrap_or_else(|| "standard".to_string());
 
-        let level = ObfuscationLevel::parse(level_str).ok_or_else(|| {
+        let level = ObfuscationLevel::parse(&level_str).ok_or_else(|| {
             ExecutionError::Runner(format!(
                 "/obfsck: unknown level '{}' — use minimal, standard, or paranoid",
                 level_str

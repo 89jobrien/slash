@@ -1,4 +1,5 @@
 use crate::parser::errors::ParseError;
+use crate::parser::segment::{segment, Segment};
 
 /// A classified token produced by the lexer.
 #[derive(Debug, Clone, PartialEq)]
@@ -19,6 +20,10 @@ pub enum Token {
     Append,
     /// Any other token (redirection target, bare word, standalone `!`, etc.)
     Word(String),
+    /// A standalone variable reference: `$FOO` or `${FOO}`.
+    VarRef(String),
+    /// A token containing mixed literal text and variable references.
+    Interpolated(Vec<Segment>),
 }
 
 /// Tokenize input, splitting on whitespace but respecting balanced parentheses.
@@ -27,20 +32,30 @@ pub enum Token {
 /// This allows `/echo(hello world)` to remain one token.
 pub fn lex(input: &str) -> Result<Vec<Token>, ParseError> {
     let raw_tokens = split_respecting_parens(input);
-    let tokens = raw_tokens.into_iter().map(|s| classify(&s)).collect();
-    Ok(tokens)
+    raw_tokens.into_iter().map(|s| classify(&s)).collect()
 }
 
-fn classify(s: &str) -> Token {
+fn classify(s: &str) -> Result<Token, ParseError> {
     match s {
-        "|" => Token::Pipe,
-        "|&" => Token::PipeErr,
-        "&&" => Token::And,
-        "||" => Token::Or,
-        ">" => Token::Redirect,
-        ">>" => Token::Append,
-        _ if s.starts_with('/') => Token::Command(s.to_string()),
-        _ => Token::Word(s.to_string()),
+        "|" => Ok(Token::Pipe),
+        "|&" => Ok(Token::PipeErr),
+        "&&" => Ok(Token::And),
+        "||" => Ok(Token::Or),
+        ">" => Ok(Token::Redirect),
+        ">>" => Ok(Token::Append),
+        _ if s.starts_with('/') => Ok(Token::Command(s.to_string())),
+        _ if s.contains('$') => {
+            let segments = segment(s)?;
+            if segments.len() == 1 {
+                match segments.into_iter().next().unwrap() {
+                    Segment::VarRef(key) => Ok(Token::VarRef(key)),
+                    Segment::Literal(lit) => Ok(Token::Word(lit)),
+                }
+            } else {
+                Ok(Token::Interpolated(segments))
+            }
+        }
+        _ => Ok(Token::Word(s.to_string())),
     }
 }
 

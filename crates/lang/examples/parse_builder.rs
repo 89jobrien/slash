@@ -38,7 +38,7 @@ fn main() {
                     println!("  args: (none)");
                 } else {
                     for arg in &cmd.args {
-                        match &arg.value {
+                        match arg.value_str() {
                             Some(v) => println!("  arg:  {}={}", arg.name, v),
                             None => println!("  arg:  {} (flag)", arg.name),
                         }

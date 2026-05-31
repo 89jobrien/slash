@@ -36,11 +36,28 @@ pub enum Op {
 ///
 /// Parsed from dotted segments after the command name:
 /// `/cmd.flag` → `Arg { name: "flag", value: None }`
-/// `/cmd.key(val)` → `Arg { name: "key", value: Some("val") }`
+/// `/cmd.key(val)` → `Arg { name: "key", value: Some([Literal("val")]) }`
 #[derive(Debug, Clone, PartialEq)]
 pub struct Arg {
     pub name: String,
-    pub value: Option<String>,
+    pub value: Option<Vec<crate::parser::segment::Segment>>,
+}
+
+impl Arg {
+    /// Get the value as a plain string, concatenating all segments.
+    ///
+    /// This is useful for builtins that receive pre-resolved args (where all
+    /// `VarRef` segments have already been resolved to `Literal`).
+    pub fn value_str(&self) -> Option<String> {
+        self.value.as_ref().map(|segs| {
+            segs.iter()
+                .map(|s| match s {
+                    crate::parser::segment::Segment::Literal(l) => l.as_str(),
+                    crate::parser::segment::Segment::VarRef(k) => k.as_str(),
+                })
+                .collect()
+        })
+    }
 }
 
 /// A single parsed slash command.
@@ -73,7 +90,7 @@ pub struct Command {
     /// Normalized lowercase name (e.g. `build`).
     pub name: String,
     /// Primary argument from `/cmd(value)` syntax.
-    pub primary: Option<String>,
+    pub primary: Option<Vec<crate::parser::segment::Segment>>,
     /// Builder-chain arguments (e.g. `.flag(val).other`).
     pub args: Vec<Arg>,
     /// Priority inferred from the raw token's casing/separators.

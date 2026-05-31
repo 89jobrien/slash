@@ -21,4 +21,10 @@ pub enum ParseError {
     /// Invalid suffix combination (e.g. `??`).
     #[error("invalid suffix at position {position}: {token:?} (double ?? is not allowed)")]
     InvalidSuffix { token: String, position: usize },
+
+    /// Unclosed `${...}` variable reference.
+    #[error(
+        "unclosed variable reference at position {position}: {token:?} (${{ requires a closing }})"
+    )]
+    UnclosedVariable { token: String, position: usize },
 }
