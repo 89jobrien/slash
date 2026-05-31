@@ -10,9 +10,13 @@ keywords = ["parser", "slash", "command", "dsl", "executor"]
 categories = ["parsing"]
 rust-version.workspace = true
 
+[features]
+default = ["obfsck"]
+obfsck = ["dep:obfsck-lib"]
+
 [dependencies]
 dotenvy = "0.15"
-obfsck = { git = "https://github.com/89jobrien/obfsck" }
+obfsck-lib = { package = "obfsck", git = "https://github.com/89jobrien/obfsck", optional = true }
 serde_json = "1.0"
 slash-lang = { workspace = true }
 slashcrux = "0.1.2"

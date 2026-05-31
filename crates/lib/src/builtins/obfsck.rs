@@ -1,4 +1,4 @@
-use obfsck::{obfuscate_text, ObfuscationLevel};
+use obfsck_lib::{obfuscate_text, ObfuscationLevel};
 use slash_lang::parser::ast::Arg;
 
 use crate::command::{MethodDef, SlashCommand};

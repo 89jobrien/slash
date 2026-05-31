@@ -14,15 +14,46 @@ cargo fmt --all -- --check                       # format check
 
 ## What This Is
 
-A parser and (stub) executor for a compact slash-command language. Commands are embedded in config (e.g.,
-`settings.json`) and evaluated by a Rust hook orchestration module.
+An AI agent tool orchestration language. Commands are embedded in config
+(e.g., `settings.json`) and evaluated by a Rust hook orchestration module.
+The workspace provides parsing, execution, and planning layers.
 
-Key design constraints from the spec:
+### Workspace Crates
 
-- Tokenization is ASCII whitespace only — no quoting, no escaping, no variable expansion.
-- Priority is inferred from the **shape** of the raw command token (casing/separators), not declared explicitly.
+| Crate           | Role                                                             |
+| --------------- | ---------------------------------------------------------------- |
+| `slash-lang`    | Lexer, parser, AST                                               |
+| `slash-lib`     | Executor, `SlashCommand` trait, `CommandRegistry`, 6 builtins    |
+| `slash-core`    | Orchestration layer: `ExecutionPlan`, `program_to_plan` compiler |
+| `slash-cmd`     | CLI binary                                                       |
+| `slash-testing` | Proptest strategies and harness                                  |
+
+**Shared vocabulary:** `slashcrux` crate provides `ExecutionContext`, `Priority`,
+`Urgency`, `StepStatus` shared between slash and crux.
+
+### Builtins
+
+| Command   | Feature            | Description                           |
+| --------- | ------------------ | ------------------------------------- |
+| `/echo`   | always             | Produce text output                   |
+| `/read`   | always             | Read file contents                    |
+| `/write`  | always             | Write piped input to file             |
+| `/exec`   | always             | Run shell command                     |
+| `/find`   | always             | Glob-based file search                |
+| `/obfsck` | `obfsck` (default) | Redact secrets/PII via obfsck library |
+
+The `obfsck` builtin is behind a cargo feature flag (`default = ["obfsck"]`).
+Build without it: `cargo build -p slash-lib --no-default-features`.
+
+### Key design constraints:
+
+- Tokenization is ASCII whitespace only — no quoting, no escaping, no
+  variable expansion.
+- Priority is inferred from the **shape** of the raw command token
+  (casing/separators), not declared explicitly.
 - Urgency (`!`/`!!`/`!!!`) is a trailing suffix token, not a prefix.
-- Digits are only allowed in the `/test` command family (`/test3`, `/Test-3`).
+- Digits are only allowed in the `/test` command family (`/test3`,
+  `/Test-3`).
 
 ## Priority Inference Rules (FR-008)
 
@@ -60,23 +91,34 @@ them. Redirection (`>`, `>>`) is stored on the final command in a pipeline only.
 
 ## Optional Commands and Pipe Context
 
-`/foo?` marks a command as optional — its return value may be absent. When optional commands are chained with
-`|`, the executor accumulates their outputs into a `Context` object (key = command name, value = `Option<String>`)
-and passes it as JSON to the first non-optional command at the end of the chain:
+`/foo?` marks a command as optional — its return value may be absent. When
+optional commands are chained with `|`, the executor accumulates their
+outputs into an `ExecutionContext` (from `slashcrux`) and passes it as JSON
+to the first non-optional command at the end of the chain:
 
 ```text
 /foo? | /bar? | /baz
-  │        │       └── receives Context { "foo": Option<..>, "bar": Option<..> }
-  │        └────────── contributes ("bar", Option<output>) to Context
-  └─────────────────── contributes ("foo", Option<output>) to Context
+  |        |       +-- receives ExecutionContext as JSON stdin
+  |        +---------- contributes ("bar", value) to context
+  +------------------- contributes ("foo", value) to context
 ```
 
-A non-optional command in the middle of a pipe receives raw `Bytes` (stdout), not a `Context`. The executor
-types are defined in `src/executor/mod.rs`: `PipeValue` (either `Bytes` or `Context`), `Context`, and the
-`Execute` trait.
+A non-optional command in the middle of a pipe receives raw `Bytes`
+(stdout), not a context. Types: `PipeValue` (either `Bytes` or `Context`),
+`CommandRunner` trait, `Execute` trait, `Executor<R>` engine.
 
-## Current Status
+## Env Resolution
 
-The executor (`src/executor/mod.rs`) is a stub that always returns `0`. All tests in `executor_semantics.rs`
-are currently inert. Open GitHub issues track the work needed to implement real execution semantics and
-architectural improvements (Token enum, Execute trait, ParseError context, etc.).
+`SlenvLoader` resolves `$KEY`/`${KEY}` references. Load order:
+
+1. `.slenv` (highest priority)
+2. `.env`
+3. Encrypted `.env` via `dotenvx get`
+4. Process environment (fallback)
+
+## Execution Plan (slash-core)
+
+`program_to_plan()` compiles a `Program` AST into a flat `ExecutionPlan`
+(Vec of `ExecutionStep`). Step types: `Sequential`, `ErrorRecovery`,
+`Pipe`, `PipeErr`, `ContextAccumulation`. Used by crux-core for
+deterministic orchestration.

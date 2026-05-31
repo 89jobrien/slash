@@ -1,15 +1,22 @@
 # slash
 
-A parser and executor for a compact slash-command language designed to be embedded in configuration files (e.g., `settings.json`) and evaluated by a Rust hook orchestration module.
+An AI agent tool orchestration language designed to be embedded in
+configuration files (e.g., `settings.json`) and evaluated by a Rust hook
+orchestration module.
 
 ## Crates
 
-| Crate | Description |
-|-------|-------------|
-| [`slash-lang`](crates/lang) | Lexer, parser, and AST |
-| [`slash-lib`](crates/lib) | Executor types and high-level API |
-| [`slash-cmd`](crates/cmd) | CLI binary (`slash`) |
-| [`slash-testing`](crates/testing) | Proptest strategies and harness |
+| Crate                             | Description                                                   |
+| --------------------------------- | ------------------------------------------------------------- |
+| [`slash-lang`](crates/lang)       | Lexer, parser, and AST                                        |
+| [`slash-lib`](crates/lib)         | `SlashCommand` trait, `CommandRegistry`, 6 builtins, executor |
+| [`slash-core`](crates/core)       | `ExecutionPlan` compiler, orchestration layer                 |
+| [`slash-cmd`](crates/cmd)         | CLI binary (`slash`)                                          |
+| [`slash-testing`](crates/testing) | Proptest strategies and harness                               |
+
+Shared vocabulary types (`ExecutionContext`, `Priority`, `Urgency`,
+`StepStatus`) live in the [`slashcrux`](https://crates.io/crates/slashcrux)
+crate.
 
 ## Language Overview
 
@@ -17,13 +24,13 @@ Commands are whitespace-tokenized with no quoting, escaping, or variable expansi
 
 ### Priority (inferred from casing)
 
-| Token shape | Priority |
-|-------------|----------|
-| `ALL_CAPS` | Max |
-| `TitleCase` | High |
-| `camelCase` | Medium |
-| `kebab-case` / plain lowercase | Low |
-| `snake_case` | Lowest |
+| Token shape                    | Priority |
+| ------------------------------ | -------- |
+| `ALL_CAPS`                     | Max      |
+| `TitleCase`                    | High     |
+| `camelCase`                    | Medium   |
+| `kebab-case` / plain lowercase | Low      |
+| `snake_case`                   | Lowest   |
 
 ### Urgency (trailing `!` suffix)
 
@@ -58,10 +65,23 @@ Commands are whitespace-tokenized with no quoting, escaping, or variable expansi
 /build >> out.txt        # redirect output (append)
 ```
 
+## Builtins
+
+| Command   | Feature            | Description               |
+| --------- | ------------------ | ------------------------- |
+| `/echo`   | always             | Produce text output       |
+| `/read`   | always             | Read file contents        |
+| `/write`  | always             | Write piped input to file |
+| `/exec`   | always             | Run shell command         |
+| `/find`   | always             | Glob-based file search    |
+| `/obfsck` | `obfsck` (default) | Redact secrets/PII        |
+
+Build without obfsck: `cargo build -p slash-lib --no-default-features`
+
 ## Usage
 
 ```rust
-use slash_lib::parse;
+use slash_lang::parser::parse;
 
 let program = parse("/Build.target(release) && /test!!")?;
 println!("{program:#?}");
