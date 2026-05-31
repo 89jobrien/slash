@@ -1,9 +1,19 @@
 pub mod builtins;
-// TODO(#38): re-exports auto-expose new slash-core items in slash-lib's public API — audit on
-// slash-core changes to avoid unintentional API surface growth
-pub use slash_core::command;
-pub use slash_core::env;
-pub use slash_core::executor;
 pub mod registry;
+
+// Module-level re-exports from slash-core, restricted to specific items.
+// These facade modules expose only the items used by slash-lib internals and
+// downstream crates (slash-cmd). Add items explicitly on each slash-core change.
+pub mod command {
+    pub use slash_core::command::{MethodDef, SlashCommand};
+}
+pub mod env {
+    pub use slash_core::env::SlenvLoader;
+}
+pub mod executor {
+    pub use slash_core::executor::{
+        CommandOutput, CommandRunner, Context, Execute, ExecutionError, Executor, PipeValue,
+    };
+}
 
 pub use slash_lang::parser;
