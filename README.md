@@ -20,7 +20,7 @@ crate.
 
 ## Language Overview
 
-Commands are whitespace-tokenized with no quoting, escaping, or variable expansion. Priority is inferred from the **shape** of the command token. Urgency is a trailing suffix.
+Commands are whitespace-tokenized with no quoting or escaping. Variable references (`$KEY`, `${KEY}`) are recognized structurally at lex time but resolved at execution. Priority is inferred from the **shape** of the command token. Urgency is a trailing suffix.
 
 ### Priority (inferred from casing)
 
