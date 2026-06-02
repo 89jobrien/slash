@@ -1,3 +1,7 @@
+---
+status: done
+---
+
 # Slash Command Language Implementation Plan
 
 > **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
@@ -11,6 +15,7 @@
 ### Task 1: Project scaffolding and test harness
 
 **Files:**
+
 - Create: `Cargo.toml`
 - Create: `src/lib.rs`
 - Create: `src/parser/mod.rs`
@@ -82,6 +87,7 @@ git commit -m "chore: scaffold parser module"
 ### Task 2: Tokenizer for whitespace-only lexing
 
 **Files:**
+
 - Modify: `src/parser/mod.rs`
 - Create: `src/parser/lexer.rs`
 - Create: `tests/lexer.rs`
@@ -133,6 +139,7 @@ git commit -m "feat: add whitespace lexer"
 ### Task 3: AST types for commands, pipelines, and operators
 
 **Files:**
+
 - Modify: `src/parser/ast.rs`
 - Create: `tests/ast_types.rs`
 
@@ -243,6 +250,7 @@ git commit -m "feat: define AST types"
 ### Task 4: Priority inference from raw token shape
 
 **Files:**
+
 - Modify: `src/parser/mod.rs`
 - Create: `src/parser/priority.rs`
 - Create: `tests/priority.rs`
@@ -320,6 +328,7 @@ git commit -m "feat: infer priority from command shape"
 ### Task 5: Urgency markers (`!`, `!!`, `!!!`) parsing
 
 **Files:**
+
 - Modify: `src/parser/mod.rs`
 - Create: `src/parser/urgency.rs`
 - Create: `tests/urgency.rs`
@@ -379,6 +388,7 @@ git commit -m "feat: parse urgency tokens"
 ### Task 6: Command name normalization and `/testN` handling
 
 **Files:**
+
 - Modify: `src/parser/mod.rs`
 - Create: `src/parser/normalize.rs`
 - Create: `tests/normalize.rs`
@@ -468,6 +478,7 @@ git commit -m "feat: normalize command names and test suffix"
 ### Task 7: Full parser for operators, pipelines, and redirection
 
 **Files:**
+
 - Modify: `src/parser/mod.rs`
 - Create: `tests/parser_full.rs`
 
@@ -523,6 +534,7 @@ git commit -m "feat: parse operators, pipelines, and redirection"
 ### Task 8: Execute semantics for `&&`, `||`, `|`, `|&`, and redirection (scaffold)
 
 **Files:**
+
 - Create: `src/executor/mod.rs`
 - Create: `tests/executor_semantics.rs`
 
@@ -571,6 +583,7 @@ git commit -m "chore: scaffold executor"
 ### Task 9: Expand parser error reporting
 
 **Files:**
+
 - Modify: `src/parser/errors.rs`
 - Modify: `src/parser/mod.rs`
 - Create: `tests/parser_errors.rs`
@@ -622,6 +635,7 @@ git commit -m "feat: structured parser errors"
 ### Task 10: Final verification
 
 **Files:**
+
 - Modify: (none)
 - Test: all
 

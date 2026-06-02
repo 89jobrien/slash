@@ -1,3 +1,7 @@
+---
+status: done
+---
+
 # Plan: Variable Expansion in the Tokenizer
 
 Date: 2026-05-31
