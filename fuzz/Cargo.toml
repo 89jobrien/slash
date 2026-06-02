@@ -1,0 +1,28 @@
+[package]
+name = "slash-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+
+[dependencies.slash-lang]
+path = "../crates/lang"
+
+[[bin]]
+name = "fuzz_segment"
+path = "fuzz_targets/fuzz_segment.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_lex"
+path = "fuzz_targets/fuzz_lex.rs"
+test = false
+doc = false
+bench = false

@@ -541,6 +541,70 @@ proptest! {
 }
 
 // ---------------------------------------------------------------------------
+// segment() properties
+// ---------------------------------------------------------------------------
+
+proptest! {
+    #![proptest_config(slash_testing::config())]
+
+    /// segment() never panics on arbitrary input.
+    #[test]
+    fn segment_never_panics(s in ".*") {
+        use slash_lang::parser::segment::segment;
+        let _ = segment(&s);
+    }
+
+    /// segment() on input without $ always returns Ok with a single Literal.
+    #[test]
+    fn segment_no_dollar_is_single_literal(s in "[^$]{0,50}") {
+        use slash_lang::parser::segment::{segment, Segment};
+        let result = segment(&s).expect("no $ means no error");
+        assert_eq!(result.len(), 1);
+        assert!(matches!(&result[0], Segment::Literal(l) if l == &s));
+    }
+
+    /// segment() round-trip: concatenating segment text reproduces input (for valid inputs).
+    #[test]
+    fn segment_roundtrip(s in "[a-zA-Z0-9_/$]{1,30}") {
+        use slash_lang::parser::segment::{segment, Segment};
+        if let Ok(segs) = segment(&s) {
+            let reconstructed: String = segs
+                .iter()
+                .map(|seg| match seg {
+                    Segment::Literal(l) => l.clone(),
+                    Segment::VarRef(k) => format!("${k}"),
+                })
+                .collect();
+            prop_assert_eq!(reconstructed, s);
+        }
+    }
+
+    /// lex() round-trips tokens containing $ variable references.
+    #[test]
+    fn lex_roundtrip_with_vars(
+        cmd in "[a-z]{1,8}",
+        var in "[A-Z_][A-Z0-9_]{0,7}",
+    ) {
+        use slash_lang::parser::lexer::{lex, Token};
+        let input = format!("/{}  ${}", cmd, var);
+        let tokens = lex(&input).expect("valid input");
+        assert_eq!(tokens.len(), 2);
+        assert!(matches!(&tokens[0], Token::Command(_)));
+        assert_eq!(tokens[1], Token::VarRef(var.clone()));
+    }
+
+    /// Braced vars in lex always produce VarRef when properly closed.
+    #[test]
+    fn lex_braced_var(var in "[A-Z_][A-Z0-9_]{0,7}") {
+        use slash_lang::parser::lexer::{lex, Token};
+        let input = format!("${{{}}}", var);
+        let tokens = lex(&input).expect("valid braced var");
+        assert_eq!(tokens.len(), 1);
+        assert_eq!(tokens[0], Token::VarRef(var.clone()));
+    }
+}
+
+// ---------------------------------------------------------------------------
 // normalize_name + infer_priority agreement
 // ---------------------------------------------------------------------------
 
