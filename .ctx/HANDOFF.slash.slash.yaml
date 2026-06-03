@@ -1,66 +1,37 @@
 project: slash
 id: slash
-updated: 20260531.163744
+updated: 2026-06-03
 items: []
 log:
-  - date: 20260531.163744
+  - date: null
+    summary: Brainstormed and implemented structural variable expansion — Segment type, Token::VarRef/Interpolated, Vec<Segment> in AST, resolve_segments() in SlenvLoader; 142 tests pass, zero clippy warnings; e2bea8c on main.
+    commits: []
     session: 14
-    summary: >-
-      Brainstormed and implemented structural variable expansion — Segment type,
-      Token::VarRef/Interpolated, Vec<Segment> in AST, resolve_segments() in
-      SlenvLoader; 142 tests pass, zero clippy warnings; e2bea8c on main.
-    commits:
-      - sha: e2bea8c
-        branch: main
-  - date: 20260531.133850
+  - date: null
+    summary: "Tackled GH issues #37-#40 via parallel worktree agents; merged all 4 branches; 133 tests pass, zero clippy warnings; pushed main to 66b627e."
+    commits: []
     session: 13
-    summary: >-
-      Tackled GH issues #37-#40 via parallel worktree agents; merged all 4 branches;
-      133 tests pass, zero clippy warnings; pushed main to 66b627e.
-    commits:
-      - sha: 051a714
-        branch: main
-      - sha: 88d5409
-        branch: main
-      - sha: 6403ef8
-        branch: main
-      - sha: 66b627e
-        branch: main
-  - date: 20260424.000000
+  - date: null
+    summary: rustqual improvement loop — score 44.1% → 96.5% in 6 iterations; deduped executor/env/command across core/lib, extracted constants, removed unwrap, added CommandOutput helpers, suppressed structural IOSP; 133 tests passing.
+    commits: []
     session: 12
-    summary: >-
-      rustqual improvement loop — score 44.1% → 96.5% in 6 iterations; deduped
-      executor/env/command across core/lib, extracted constants, removed unwrap,
-      added CommandOutput helpers, suppressed structural IOSP; 133 tests passing.
+  - date: null
+    summary: Closed SCL-014/015/016/018/019 — SlashCommand trait validation, slashcrux ExecutionContext integration, obfsck feature gate, README/CLAUDE.md update, slash-core wired.
     commits: []
-  - date: 20260424.000000
     session: 11
-    summary: >-
-      Closed SCL-014/015/016/018/019 — SlashCommand trait validation, slashcrux
-      ExecutionContext integration, obfsck feature gate, README/CLAUDE.md update,
-      slash-core wired.
+  - date: null
+    summary: proptest_parser updated to ExecutionContext API; slashcrux bumped to 0.1.2 with to_json() support; slash-lib compile errors resolved.
     commits: []
-  - date: 20260424.000000
     session: 10
-    summary: >-
-      proptest_parser updated to ExecutionContext API; slashcrux bumped to 0.1.2
-      with to_json() support; slash-lib compile errors resolved.
+  - date: null
+    summary: handup sweep — migrated to HANDOFF.slash.slash.yaml. Items unchanged; noted plan_error_recovery fix path in SCL-019 description.
     commits: []
-  - date: 20260419.162232
     session: 9
-    summary: >-
-      handup sweep — migrated to HANDOFF.slash.slash.yaml. Items unchanged;
-      noted plan_error_recovery fix path in SCL-019 description.
+  - date: null
+    summary: Identified failing plan_error_recovery test. Root cause documented. SCL-017 closed (slash-core wired). rust-version 1.85 set workspace-wide.
     commits: []
-  - date: 20260417.000000
     session: 8
-    summary: >-
-      Identified failing plan_error_recovery test. Root cause documented.
-      SCL-017 closed (slash-core wired). rust-version 1.85 set workspace-wide.
+  - date: null
+    summary: Redesigned as AI agent tool orchestration language. SlashCommand trait, CommandRegistry, /obfsck builtin, lazy .slenv loading, 126 tests passing.
     commits: []
-  - date: 20260412.000000
     session: 7
-    summary: >-
-      Redesigned as AI agent tool orchestration language. SlashCommand trait,
-      CommandRegistry, /obfsck builtin, lazy .slenv loading, 126 tests passing.
-    commits: []

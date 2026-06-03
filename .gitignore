@@ -5,6 +5,7 @@ target/
 
 # handoff-begin
 .ctx/*
+!.ctx/memory-banking/
 !.ctx/HANDOFF.*.yaml
 .ctx/HANDOFF.*.state.yaml
 !.ctx/handoff.*.config.toml.example
