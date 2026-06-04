@@ -3,7 +3,7 @@ use crate::parser::segment::{segment, Segment};
 
 /// Result of parsing a builder chain: command name, optional primary arg, and method args.
 #[derive(Debug, Clone)]
-pub struct ChainParts {
+pub(crate) struct ChainParts {
     pub name: String,
     pub primary: Option<Vec<Segment>>,
     pub args: Vec<Arg>,
@@ -17,7 +17,7 @@ pub struct ChainParts {
 /// `/echo.text(hello)` → name=`echo`, primary=`None`, args=`[text(hello)]`
 /// `/build` → name=`build`, primary=`None`, args=`[]`
 #[allow(clippy::result_unit_err)]
-pub fn parse_builder_chain(bare: &str) -> Result<ChainParts, ()> {
+pub(crate) fn parse_builder_chain(bare: &str) -> Result<ChainParts, ()> {
     let s = bare.trim_start_matches('/');
 
     // Check for primary arg: `/cmd(value)` or `/cmd(value).method(...)`.
