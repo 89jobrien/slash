@@ -45,9 +45,9 @@ fn classify(s: &str) -> Result<Token, ParseError> {
         ">>" => Ok(Token::Append),
         _ if s.starts_with('/') => Ok(Token::Command(s.to_string())),
         _ if s.contains('$') => {
-            let segments = segment(s)?;
+            let mut segments = segment(s)?;
             if segments.len() == 1 {
-                match segments.into_iter().next().unwrap() {
+                match segments.remove(0) {
                     Segment::VarRef(key) => Ok(Token::VarRef(key)),
                     Segment::Literal(lit) => Ok(Token::Word(lit)),
                 }

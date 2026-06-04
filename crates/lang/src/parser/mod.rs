@@ -143,12 +143,12 @@ pub fn parse(input: &str) -> Result<Program, ParseError> {
                 let target = match target_token {
                     Token::Word(w) => w.clone(),
                     Token::Command(c) => c.clone(),
-                    Token::VarRef(k) => format!("${k}"),
+                    Token::VarRef(k) => format_varref(k),
                     Token::Interpolated(segs) => segs
                         .iter()
                         .map(|s| match s {
                             segment::Segment::Literal(l) => l.clone(),
-                            segment::Segment::VarRef(k) => format!("${k}"),
+                            segment::Segment::VarRef(k) => format_varref(k),
                         })
                         .collect(),
                     _ => {
@@ -286,15 +286,19 @@ fn push_pipeline(
     Ok(())
 }
 
+fn format_varref(key: &str) -> String {
+    format!("${key}")
+}
+
 fn token_str(token: &Token) -> String {
     match token {
         Token::Command(s) | Token::Word(s) => s.clone(),
-        Token::VarRef(k) => format!("${k}"),
+        Token::VarRef(k) => format_varref(k),
         Token::Interpolated(segs) => segs
             .iter()
             .map(|s| match s {
                 segment::Segment::Literal(l) => l.clone(),
-                segment::Segment::VarRef(k) => format!("${k}"),
+                segment::Segment::VarRef(k) => format_varref(k),
             })
             .collect(),
         Token::Pipe => "|".to_string(),

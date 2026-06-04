@@ -12,6 +12,9 @@ pub enum Segment {
 /// Parse a raw string into segments, recognizing `$KEY` and `${KEY}` patterns.
 ///
 /// Returns `ParseError` if `${` appears without a closing `}`.
+/// Overhead bytes for a braced variable reference: `${` prefix + `}` suffix.
+const BRACE_OVERHEAD: usize = 3;
+
 pub fn segment(input: &str) -> Result<Vec<Segment>, ParseError> {
     let mut segments: Vec<Segment> = Vec::new();
     let bytes = input.as_bytes();
@@ -34,7 +37,7 @@ pub fn segment(input: &str) -> Result<Vec<Segment>, ParseError> {
                 }
                 let key = &input[i + 2..i + 2 + close];
                 segments.push(Segment::VarRef(key.to_string()));
-                i = i + 3 + close;
+                i = i + BRACE_OVERHEAD + close;
                 literal_start = i;
                 continue;
             } else if bytes[i + 1].is_ascii_alphabetic() || bytes[i + 1] == b'_' {

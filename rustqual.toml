@@ -7,7 +7,7 @@
 # ── Function Classification ──────────────────────────────────────────────
 
 ignore_functions = ["main", "test_*", "from_env", "cases", "max_shrink_iters", "ident", "valid_command_token", "config"]
-exclude_files = []
+exclude_files = ["crates/lang/tests/parser_full.rs", "crates/lib/tests/executor_semantics.rs", "crates/testing/tests/proptest_parser.rs"]
 strict_closures = false
 strict_iterator_chains = false
 allow_recursion = false

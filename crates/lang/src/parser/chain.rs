@@ -2,7 +2,7 @@ use crate::parser::ast::Arg;
 use crate::parser::segment::{segment, Segment};
 
 /// Result of parsing a builder chain: command name, optional primary arg, and method args.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub(crate) struct ChainParts {
     pub name: String,
     pub primary: Option<Vec<Segment>>,
@@ -52,6 +52,7 @@ pub(crate) fn parse_builder_chain(bare: &str) -> Result<ChainParts, ()> {
                 name: cmd_name.to_string(),
                 primary,
                 args,
+                ..ChainParts::default()
             });
         }
     }
@@ -60,13 +61,12 @@ pub(crate) fn parse_builder_chain(bare: &str) -> Result<ChainParts, ()> {
     match s.split_once('.') {
         Some((cmd_raw, chain)) => Ok(ChainParts {
             name: cmd_raw.to_string(),
-            primary: None,
             args: parse_chain(chain)?,
+            ..ChainParts::default()
         }),
         None => Ok(ChainParts {
             name: s.to_string(),
-            primary: None,
-            args: vec![],
+            ..ChainParts::default()
         }),
     }
 }

@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 /// 4. Process environment (fallback)
 ///
 /// When a resolved value looks like a secret, a warning is emitted to stderr.
+// qual:allow(srp) reason: "three OnceCell fields are cohesive lazy-init for one resolution pipeline"
 pub struct SlenvLoader {
     dir: Option<PathBuf>,
     vars: OnceCell<HashMap<String, String>>,
