@@ -6,6 +6,23 @@ use slash_lang::parser::ast::Arg;
 use crate::command::{MethodDef, SlashCommand};
 use crate::executor::{CommandOutput, ExecutionError, PipeValue};
 
+/// Typed methods for `/exec`. Adding a variant here forces exhaustive handling in `execute`.
+enum ExecMethod {
+    Verbose,
+}
+
+impl TryFrom<&Arg> for ExecMethod {
+    type Error = ExecutionError;
+    fn try_from(arg: &Arg) -> Result<Self, Self::Error> {
+        match arg.name.as_str() {
+            "verbose" => Ok(Self::Verbose),
+            other => Err(ExecutionError::Runner(format!(
+                "/exec: unknown method '.{other}'"
+            ))),
+        }
+    }
+}
+
 /// `/exec(command)` — run a shell command and capture output.
 ///
 /// `/exec(cargo test)` — run, capture stdout/stderr.
@@ -30,6 +47,11 @@ impl SlashCommand for Exec {
         args: &[Arg],
         input: Option<&PipeValue>,
     ) -> Result<CommandOutput, ExecutionError> {
+        let methods: Vec<ExecMethod> = args
+            .iter()
+            .map(ExecMethod::try_from)
+            .collect::<Result<_, _>>()?;
+
         let cmd_str = primary.ok_or_else(|| {
             ExecutionError::Runner("/exec requires a command: /exec(cargo test)".into())
         })?;
@@ -79,7 +101,7 @@ impl SlashCommand for Exec {
             .wait_with_output()
             .map_err(|e| ExecutionError::Runner(format!("/exec({}): {}", cmd_str, e)))?;
 
-        let verbose = args.iter().any(|a| a.name == "verbose");
+        let verbose = methods.iter().any(|m| matches!(m, ExecMethod::Verbose));
         if verbose && !output.stderr.is_empty() {
             use std::io::Write as _;
             let _ = std::io::stderr().write_all(&output.stderr);

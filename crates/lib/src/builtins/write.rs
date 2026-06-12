@@ -3,6 +3,23 @@ use slash_lang::parser::ast::Arg;
 use crate::command::{MethodDef, SlashCommand};
 use crate::executor::{CommandOutput, ExecutionError, PipeValue};
 
+/// Typed methods for `/write`. Adding a variant here forces exhaustive handling in `execute`.
+enum WriteMethod {
+    Append,
+}
+
+impl TryFrom<&Arg> for WriteMethod {
+    type Error = ExecutionError;
+    fn try_from(arg: &Arg) -> Result<Self, Self::Error> {
+        match arg.name.as_str() {
+            "append" => Ok(Self::Append),
+            other => Err(ExecutionError::Runner(format!(
+                "/write: unknown method '.{other}'"
+            ))),
+        }
+    }
+}
+
 /// `/write(path)` — write piped input to a file.
 ///
 /// Pure `std::fs::write`. Overwrites by default.
@@ -25,6 +42,11 @@ impl SlashCommand for Write {
         args: &[Arg],
         input: Option<&PipeValue>,
     ) -> Result<CommandOutput, ExecutionError> {
+        let methods: Vec<WriteMethod> = args
+            .iter()
+            .map(WriteMethod::try_from)
+            .collect::<Result<_, _>>()?;
+
         let path = primary.ok_or_else(|| {
             ExecutionError::Runner("/write requires a path: /write(file.txt)".into())
         })?;
@@ -33,17 +55,21 @@ impl SlashCommand for Write {
             Some(PipeValue::Bytes(b)) => b.as_slice(),
             Some(PipeValue::Context(ctx)) => {
                 let json = ctx.to_json();
-                return write_data(path, json.as_bytes(), args);
+                return write_data(path, json.as_bytes(), &methods);
             }
             None => return Err(ExecutionError::Runner("/write: no piped input".into())),
         };
 
-        write_data(path, data, args)
+        write_data(path, data, &methods)
     }
 }
 
-fn write_data(path: &str, data: &[u8], args: &[Arg]) -> Result<CommandOutput, ExecutionError> {
-    let append = args.iter().any(|a| a.name == "append");
+fn write_data(
+    path: &str,
+    data: &[u8],
+    methods: &[WriteMethod],
+) -> Result<CommandOutput, ExecutionError> {
+    let append = methods.iter().any(|m| matches!(m, WriteMethod::Append));
     let map_err = |e: std::io::Error| ExecutionError::Runner(format!("/write({}): {}", path, e));
 
     if append {

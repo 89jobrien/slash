@@ -5,6 +5,23 @@ use slash_lang::parser::ast::Arg;
 use crate::command::{MethodDef, SlashCommand};
 use crate::executor::{CommandOutput, ExecutionError, PipeValue};
 
+/// Typed methods for `/find`. Adding a variant here forces exhaustive handling in `execute`.
+enum FindMethod {
+    Content(Option<String>),
+}
+
+impl TryFrom<&Arg> for FindMethod {
+    type Error = ExecutionError;
+    fn try_from(arg: &Arg) -> Result<Self, Self::Error> {
+        match arg.name.as_str() {
+            "content" => Ok(Self::Content(arg.value_str())),
+            other => Err(ExecutionError::Runner(format!(
+                "/find: unknown method '.{other}'"
+            ))),
+        }
+    }
+}
+
 /// `/find(pattern)` — search for files matching a glob pattern.
 ///
 /// `/find(src/**/*.rs)` — list matching file paths, one per line.
@@ -29,14 +46,18 @@ impl SlashCommand for Find {
         args: &[Arg],
         _input: Option<&PipeValue>,
     ) -> Result<CommandOutput, ExecutionError> {
+        let methods: Vec<FindMethod> = args
+            .iter()
+            .map(FindMethod::try_from)
+            .collect::<Result<_, _>>()?;
+
         let pattern = primary.ok_or_else(|| {
             ExecutionError::Runner("/find requires a pattern: /find(src/**/*.rs)".into())
         })?;
 
-        let content_filter = args
-            .iter()
-            .find(|a| a.name == "content")
-            .and_then(|a| a.value_str());
+        let content_filter: Option<String> = methods.into_iter().find_map(|m| match m {
+            FindMethod::Content(v) => v,
+        });
 
         let paths = glob_walk(pattern)?;
 
@@ -46,7 +67,7 @@ impl SlashCommand for Find {
             for path in &paths {
                 if let Ok(content) = std::fs::read_to_string(path) {
                     for (line_num, line) in content.lines().enumerate() {
-                        if line.contains(needle.as_str()) {
+                        if line.contains(&*needle) {
                             matches.push(format!("{}:{}:{}", path.display(), line_num + 1, line));
                         }
                     }

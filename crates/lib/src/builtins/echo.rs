@@ -3,6 +3,23 @@ use slash_lang::parser::ast::Arg;
 use crate::command::{MethodDef, SlashCommand};
 use crate::executor::{CommandOutput, ExecutionError, PipeValue};
 
+/// Typed methods for `/echo`. Adding a variant here forces exhaustive handling in `execute`.
+enum EchoMethod {
+    Text(Option<String>),
+}
+
+impl TryFrom<&Arg> for EchoMethod {
+    type Error = ExecutionError;
+    fn try_from(arg: &Arg) -> Result<Self, Self::Error> {
+        match arg.name.as_str() {
+            "text" => Ok(Self::Text(arg.value_str())),
+            other => Err(ExecutionError::Runner(format!(
+                "/echo: unknown method '.{other}'"
+            ))),
+        }
+    }
+}
+
 /// `/echo` — produce text output.
 ///
 /// `/echo(hello world)` — primary arg as output.
@@ -26,6 +43,11 @@ impl SlashCommand for Echo {
         args: &[Arg],
         input: Option<&PipeValue>,
     ) -> Result<CommandOutput, ExecutionError> {
+        let methods: Vec<EchoMethod> = args
+            .iter()
+            .map(EchoMethod::try_from)
+            .collect::<Result<_, _>>()?;
+
         // Primary arg takes precedence.
         if let Some(text) = primary {
             let mut out = text.to_string();
@@ -34,10 +56,11 @@ impl SlashCommand for Echo {
         }
 
         // Collect all .text() values.
-        let texts: Vec<String> = args
-            .iter()
-            .filter(|a| a.name == "text")
-            .filter_map(|a| a.value_str())
+        let texts: Vec<String> = methods
+            .into_iter()
+            .filter_map(|m| match m {
+                EchoMethod::Text(v) => v,
+            })
             .collect();
 
         if !texts.is_empty() {
