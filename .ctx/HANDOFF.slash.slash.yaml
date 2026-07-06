@@ -1,37 +1,50 @@
 project: slash
 id: slash
-updated: 2026-06-04
+updated: 20260706.235250
 items: []
 log:
-  - date: null
-    summary: Brainstormed and implemented structural variable expansion — Segment type, Token::VarRef/Interpolated, Vec<Segment> in AST, resolve_segments() in SlenvLoader; 142 tests pass, zero clippy warnings; e2bea8c on main.
-    commits: []
-    session: 14
-  - date: null
-    summary: "Tackled GH issues #37-#40 via parallel worktree agents; merged all 4 branches; 133 tests pass, zero clippy warnings; pushed main to 66b627e."
-    commits: []
-    session: 13
-  - date: null
-    summary: rustqual improvement loop — score 44.1% → 96.5% in 6 iterations; deduped executor/env/command across core/lib, extracted constants, removed unwrap, added CommandOutput helpers, suppressed structural IOSP; 133 tests passing.
-    commits: []
-    session: 12
-  - date: null
-    summary: Closed SCL-014/015/016/018/019 — SlashCommand trait validation, slashcrux ExecutionContext integration, obfsck feature gate, README/CLAUDE.md update, slash-core wired.
-    commits: []
-    session: 11
-  - date: null
-    summary: proptest_parser updated to ExecutionContext API; slashcrux bumped to 0.1.2 with to_json() support; slash-lib compile errors resolved.
-    commits: []
-    session: 10
-  - date: null
-    summary: handup sweep — migrated to HANDOFF.slash.slash.yaml. Items unchanged; noted plan_error_recovery fix path in SCL-019 description.
-    commits: []
-    session: 9
-  - date: null
-    summary: Identified failing plan_error_recovery test. Root cause documented. SCL-017 closed (slash-core wired). rust-version 1.85 set workspace-wide.
-    commits: []
-    session: 8
-  - date: null
-    summary: Redesigned as AI agent tool orchestration language. SlashCommand trait, CommandRegistry, /obfsck builtin, lazy .slenv loading, 126 tests passing.
-    commits: []
-    session: 7
+- date: 20260706.235250
+  summary: >-
+    Crux integration Tasks 1-4 — slash_plan agent (parse+compile_plan, #[crux::agent],
+    fully replayable), slash_run orchestrator (parse+compile_plan+execute, manual CruxCtx,
+    generic over CommandRunner), serde derives on all AST types, 17 new integration tests
+    covering trace step ordering, error stage identification, snapshot capture, and replay
+    cache correctness; 169 tests passing.
+  commits:
+    - sha: 332a9d2
+      branch: main
+    - sha: 60bdeab
+      branch: main
+  session: 15
+- date: null
+  summary: Brainstormed and implemented structural variable expansion — Segment type, Token::VarRef/Interpolated, Vec<Segment> in AST, resolve_segments() in SlenvLoader; 142 tests pass, zero clippy warnings; e2bea8c on main.
+  commits: []
+  session: 14
+- date: null
+  summary: 'Tackled GH issues #37-#40 via parallel worktree agents; merged all 4 branches; 133 tests pass, zero clippy warnings; pushed main to 66b627e.'
+  commits: []
+  session: 13
+- date: null
+  summary: rustqual improvement loop — score 44.1% → 96.5% in 6 iterations; deduped executor/env/command across core/lib, extracted constants, removed unwrap, added CommandOutput helpers, suppressed structural IOSP; 133 tests passing.
+  commits: []
+  session: 12
+- date: null
+  summary: Closed SCL-014/015/016/018/019 — SlashCommand trait validation, slashcrux ExecutionContext integration, obfsck feature gate, README/CLAUDE.md update, slash-core wired.
+  commits: []
+  session: 11
+- date: null
+  summary: proptest_parser updated to ExecutionContext API; slashcrux bumped to 0.1.2 with to_json() support; slash-lib compile errors resolved.
+  commits: []
+  session: 10
+- date: null
+  summary: handup sweep — migrated to HANDOFF.slash.slash.yaml. Items unchanged; noted plan_error_recovery fix path in SCL-019 description.
+  commits: []
+  session: 9
+- date: null
+  summary: Identified failing plan_error_recovery test. Root cause documented. SCL-017 closed (slash-core wired). rust-version 1.85 set workspace-wide.
+  commits: []
+  session: 8
+- date: null
+  summary: Redesigned as AI agent tool orchestration language. SlashCommand trait, CommandRegistry, /obfsck builtin, lazy .slenv loading, 126 tests passing.
+  commits: []
+  session: 7
