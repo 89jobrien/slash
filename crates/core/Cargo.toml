@@ -18,6 +18,11 @@ serde_json = "1.0"
 anyhow = "1.0"
 indexmap = "2.0"
 dotenvy = "0.15"
+crux = { workspace = true }
+crux-runtime = { path = "/Users/joe/dev/crux/crates/crux-runtime", version = "0.3.0" }
+tokio = { workspace = true }
 
 [dev-dependencies]
 slash-testing = { workspace = true }
+slash-lang = { workspace = true }
+tokio = { workspace = true, features = ["rt", "rt-multi-thread", "macros"] }

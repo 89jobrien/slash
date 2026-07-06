@@ -2,7 +2,7 @@
 ///
 /// A program is a sequence of [`Pipeline`]s connected by `&&` / `||` operators.
 /// The operator stored on each pipeline indicates how it connects to the *next* one.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Program {
     pub pipelines: Vec<Pipeline>,
 }
@@ -13,14 +13,14 @@ pub struct Program {
 /// - `Some(Op::And)` — next pipeline runs only if this one succeeds (`&&`)
 /// - `Some(Op::Or)` — next pipeline runs only if this one fails (`||`)
 /// - `None` — this is the last pipeline
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Pipeline {
     pub commands: Vec<Command>,
     pub operator: Option<Op>,
 }
 
 /// An operator connecting commands or pipelines.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum Op {
     /// `&&` — run next pipeline only on success
     And,
@@ -37,7 +37,7 @@ pub enum Op {
 /// Parsed from dotted segments after the command name:
 /// `/cmd.flag` → `Arg { name: "flag", value: None }`
 /// `/cmd.key(val)` → `Arg { name: "key", value: Some([Literal("val")]) }`
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Arg {
     pub name: String,
     pub value: Option<Vec<crate::parser::segment::Segment>>,
@@ -83,7 +83,7 @@ impl Arg {
 /// /verbose+++        →  verbosity=+3
 /// /quiet--           →  verbosity=-2
 /// ```
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Command {
     /// The original token as it appeared in the input (e.g. `/Build.flag(v)!`).
     pub raw: String,
@@ -110,7 +110,7 @@ pub struct Command {
 }
 
 /// Priority level inferred from the command token's shape.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum Priority {
     /// `ALL_CAPS` token
     Max,
@@ -125,7 +125,7 @@ pub enum Priority {
 }
 
 /// Urgency level from trailing `!` markers.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum Urgency {
     None,
     /// `!`
@@ -137,7 +137,7 @@ pub enum Urgency {
 }
 
 /// Output redirection target.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum Redirection {
     /// `> file` — overwrite
     Truncate(String),
