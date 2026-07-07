@@ -130,24 +130,25 @@ EOF
             exit 0
           fi
 
-          python3 - <<'PY'
-from pathlib import Path
-p = Path('README.md')
-text = p.read_text()
-repo = "${REPO}"
-workflow = "${WORKFLOW_FILE}"
-badge = f"[![cargo-rail-ci](https://github.com/{repo}/actions/workflows/{workflow}/badge.svg?branch=main&event=push)](https://github.com/{repo}/actions/workflows/{workflow})"
-start = "<!-- cargo-rail-ci badge start -->"
-end = "<!-- cargo-rail-ci badge end -->"
-block = f"{start}\n{badge}\n{end}"
-if start in text and end in text:
-    s = text.index(start)
-    e = text.index(end) + len(end)
-    text = text[:s] + block + text[e:]
-else:
-    text = block + "\n\n" + text
-p.write_text(text if text.endswith("\n") else text + "\n")
-PY
+          START="<!-- cargo-rail-ci badge start -->"
+          END="<!-- cargo-rail-ci badge end -->"
+          BLOCK="${START}"$'\n'"${BADGE}"$'\n'"${END}"
+
+          if grep -qF "${START}" README.md; then
+            # Replace existing badge block in-place
+            awk -v block="${BLOCK}" \
+              '/<!-- cargo-rail-ci badge start -->/{p=1; print block; next}
+               p && /<!-- cargo-rail-ci badge end -->/{p=0; next}
+               !p' README.md > README.md.tmp
+            mv README.md.tmp README.md
+          else
+            # Prepend badge block
+            printf '%s\n\n' "${BLOCK}" | cat - README.md > README.md.tmp
+            mv README.md.tmp README.md
+          fi
+
+          # Ensure trailing newline
+          [ -n "$(tail -c1 README.md)" ] && echo >> README.md || true
 
       - name: Commit README badge update
         shell: bash
