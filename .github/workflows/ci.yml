@@ -19,14 +19,16 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
         with:
-          components: clippy, rustfmt
+          components: clippy, rustfmt, llvm-tools-preview
 
-      - uses: taiki-e/install-action@nextest
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: nextest,cargo-llvm-cov,cargo-deny,cargo-machete
 
       - uses: Swatinem/rust-cache@v2
 
       - name: Install taskit
-        run: cargo install taskit || cargo install --path .
+        run: cargo install taskit
 
       - name: Run CI pipeline
         run: cargo xtask ci --fail-fast
