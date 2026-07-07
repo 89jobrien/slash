@@ -382,6 +382,7 @@ checksum = "d0a5c400df2834b80a4c3327b3aad3a4c4cd4de0629063962b03235697506a28"
 [[package]]
 name = "crux"
 version = "0.3.0"
+source = "git+https://github.com/89jobrien/crux.git?tag=v0.3.1#8d54a65df7696ec01b1ef27a5c0972422020efc1"
 dependencies = [
  "crux-domain",
  "crux-macros",
@@ -391,6 +392,7 @@ dependencies = [
 [[package]]
 name = "crux-domain"
 version = "0.3.0"
+source = "git+https://github.com/89jobrien/crux.git?tag=v0.3.1#8d54a65df7696ec01b1ef27a5c0972422020efc1"
 dependencies = [
  "serde",
  "serde_json",
@@ -400,6 +402,7 @@ dependencies = [
 [[package]]
 name = "crux-macros"
 version = "0.3.0"
+source = "git+https://github.com/89jobrien/crux.git?tag=v0.3.1#8d54a65df7696ec01b1ef27a5c0972422020efc1"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -409,6 +412,7 @@ dependencies = [
 [[package]]
 name = "crux-runtime"
 version = "0.3.0"
+source = "git+https://github.com/89jobrien/crux.git?tag=v0.3.1#8d54a65df7696ec01b1ef27a5c0972422020efc1"
 dependencies = [
  "chrono",
  "crux-domain",
@@ -425,6 +429,7 @@ dependencies = [
 [[package]]
 name = "crux-types"
 version = "0.3.0"
+source = "git+https://github.com/89jobrien/crux.git?tag=v0.3.1#8d54a65df7696ec01b1ef27a5c0972422020efc1"
 dependencies = [
  "chrono",
  "miette",
@@ -2260,11 +2265,9 @@ dependencies = [
 name = "slash-core"
 version = "0.1.0"
 dependencies = [
- "anyhow",
  "crux",
  "crux-runtime",
  "dotenvy",
- "indexmap 2.14.0",
  "serde",
  "serde_json",
  "slash-lang",
@@ -2287,13 +2290,10 @@ dependencies = [
 name = "slash-lib"
 version = "0.1.0"
 dependencies = [
- "dotenvy",
  "obfsck",
- "serde_json",
  "slash-core",
  "slash-lang",
  "slash-testing",
- "slashcrux",
 ]
 
 [[package]]
