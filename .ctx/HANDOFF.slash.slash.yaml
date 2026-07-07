@@ -1,87 +1,119 @@
 project: slash
 id: slash
-updated: 20260707.020232
+updated: 2026-07-07
 items: []
 log:
-- date: 20260707.020232
-  summary: 'Session 16: CI green end-to-end; SOLID refactor — ArgResolver + OutputSink
-    ports extracted (DIP/SRP); CI fixed (crux path→git, taskit v0.7, tool installs);
-    5 stale todos closed in doob; memory bank updated; 171 tests passing.'
+- date: null
+  summary: 'Session 17: cargo-rail-ci workflow added and debugged to green (YAML parse fix, tempfile awk, scope_json key, push-range planner); serde/serde_json hoisted to workspace deps via cargo rail unify; 5 runnable examples added; gm-introspect clean; 171 tests passing.'
   commits:
-  - sha: a3e4ab1
+  - !Object
+    sha: 265543c
     branch: main
-  - sha: 94e4a62
+  - !Object
+    sha: 31b0df3
     branch: main
-  - sha: 37106d2
+  - !Object
+    sha: 667a4f7
     branch: main
-  - sha: 709de4e
+  - !Object
+    sha: 2f312cb
     branch: main
-  - sha: 501815a
+  - !Object
+    sha: 4400ae9
     branch: main
-  - sha: 0df721d
+  - !Object
+    sha: d9be1e3
     branch: main
-  - sha: 8016feb
+  - !Object
+    sha: 04b2491
     branch: main
-  - sha: e198dee
+  - !Object
+    sha: '2820004'
     branch: main
-  - sha: 1cfb2e5
+  - !Object
+    sha: afa67a8
     branch: main
-  - sha: ffd15ea
+  - !Object
+    sha: a20603c
+    branch: main
+  - !Object
+    sha: d1a4af3
+    branch: main
+  - !Object
+    sha: fac5d8e
+    branch: main
+  session: 17
+- date: null
+  summary: 'Session 16: CI green end-to-end; SOLID refactor — ArgResolver + OutputSink ports extracted (DIP/SRP); CI fixed (crux path→git, taskit v0.7, tool installs); 5 stale todos closed in doob; memory bank updated; 171 tests passing.'
+  commits:
+  - !Object
+    sha: a3e4ab1
+    branch: main
+  - !Object
+    sha: 94e4a62
+    branch: main
+  - !Object
+    sha: 37106d2
+    branch: main
+  - !Object
+    sha: 709de4e
+    branch: main
+  - !Object
+    sha: 501815a
+    branch: main
+  - !Object
+    sha: 0df721d
+    branch: main
+  - !Object
+    sha: 8016feb
+    branch: main
+  - !Object
+    sha: e198dee
+    branch: main
+  - !Object
+    sha: 1cfb2e5
+    branch: main
+  - !Object
+    sha: ffd15ea
     branch: main
   session: 16
 - date: null
-  summary: 'Crux integration Tasks 1-4 — slash_plan agent (parse+compile_plan, #[crux::agent],
-    fully replayable), slash_run orchestrator (parse+compile_plan+execute, manual
-    CruxCtx, generic over CommandRunner), serde derives on all AST types, 17 new
-    integration tests covering trace step ordering, error stage identification, snapshot
-    capture, and replay cache correctness; 169 tests passing.'
+  summary: 'Crux integration Tasks 1-4 — slash_plan agent (parse+compile_plan, #[crux::agent], fully replayable), slash_run orchestrator (parse+compile_plan+execute, manual CruxCtx, generic over CommandRunner), serde derives on all AST types, 17 new integration tests covering trace step ordering, error stage identification, snapshot capture, and replay cache correctness; 169 tests passing.'
   commits: []
   session: 15
 - date: null
-  summary: Brainstormed and implemented structural variable expansion — Segment type,
-    Token::VarRef/Interpolated, Vec<Segment> in AST, resolve_segments() in SlenvLoader;
-    142 tests pass, zero clippy warnings; e2bea8c on main.
+  summary: Brainstormed and implemented structural variable expansion — Segment type, Token::VarRef/Interpolated, Vec<Segment> in AST, resolve_segments() in SlenvLoader; 142 tests pass, zero clippy warnings; e2bea8c on main.
   commits: []
   session: 14
 - date: null
-  summary: 'Tackled GH issues #37-#40 via parallel worktree agents; merged all 4
-    branches; 133 tests pass, zero clippy warnings; pushed main to 66b627e.'
+  summary: 'Tackled GH issues #37-#40 via parallel worktree agents; merged all 4 branches; 133 tests pass, zero clippy warnings; pushed main to 66b627e.'
   commits: []
   session: 13
 - date: null
-  summary: rustqual improvement loop — score 44.1% → 96.5% in 6 iterations; deduped
-    executor/env/command across core/lib, extracted constants, removed unwrap, added
-    CommandOutput helpers, suppressed structural IOSP; 133 tests passing.
+  summary: rustqual improvement loop — score 44.1% → 96.5% in 6 iterations; deduped executor/env/command across core/lib, extracted constants, removed unwrap, added CommandOutput helpers, suppressed structural IOSP; 133 tests passing.
   commits: []
   session: 12
 - date: null
-  summary: Closed SCL-014/015/016/018/019 — SlashCommand trait validation, slashcrux
-    ExecutionContext integration, obfsck feature gate, README/CLAUDE.md update, slash-core
-    wired.
+  summary: Closed SCL-014/015/016/018/019 — SlashCommand trait validation, slashcrux ExecutionContext integration, obfsck feature gate, README/CLAUDE.md update, slash-core wired.
   commits: []
   session: 11
 - date: null
-  summary: proptest_parser updated to ExecutionContext API; slashcrux bumped to 0.1.2
-    with to_json() support; slash-lib compile errors resolved.
+  summary: proptest_parser updated to ExecutionContext API; slashcrux bumped to 0.1.2 with to_json() support; slash-lib compile errors resolved.
   commits: []
   session: 10
 - date: null
-  summary: handup sweep — migrated to HANDOFF.slash.slash.yaml. Items unchanged;
-    noted plan_error_recovery fix path in SCL-019 description.
+  summary: handup sweep — migrated to HANDOFF.slash.slash.yaml. Items unchanged; noted plan_error_recovery fix path in SCL-019 description.
   commits: []
   session: 9
 - date: null
-  summary: Identified failing plan_error_recovery test. Root cause documented. SCL-017
-    closed (slash-core wired). rust-version 1.85 set workspace-wide.
+  summary: Identified failing plan_error_recovery test. Root cause documented. SCL-017 closed (slash-core wired). rust-version 1.85 set workspace-wide.
   commits: []
   session: 8
 - date: null
-  summary: Redesigned as AI agent tool orchestration language. SlashCommand trait,
-    CommandRegistry, /obfsck builtin, lazy .slenv loading, 126 tests passing.
+  summary: Redesigned as AI agent tool orchestration language. SlashCommand trait, CommandRegistry, /obfsck builtin, lazy .slenv loading, 126 tests passing.
   commits: []
   session: 7
 notes: |
-  No open items. All prior HANDOFF items (SCL-014–SCL-019) resolved and closed in
-  doob. Slash is fully integrated with Crux (v0.3.1 git dep). CI passes end-to-end
-  on GitHub Actions. Architecture: ArgResolver and OutputSink are now proper DIP ports.
-  Next: crates.io publish or new feature work.
+  No open items. Both CI workflows (CI + cargo-rail-ci) green on GitHub Actions.
+  cargo-rail unify applied — serde/serde_json at workspace level, rust-version 1.88.0.
+  Five examples live in crates/lib/examples/. Next: crates.io publish or new feature work.
