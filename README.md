@@ -52,7 +52,7 @@ Commands are whitespace-tokenized with no quoting or escaping. Variable referenc
 
 ### Optional commands and pipe context
 
-`/cmd?` marks a command optional. When optional commands are piped together, their outputs accumulate into a `Context` object (key = command name, value = `Option<String>`) passed as JSON to the first non-optional command.
+`/cmd?` marks a command optional. When optional commands are piped together, their outputs accumulate into a `slashcrux::ExecutionContext`, which is serialized to JSON and passed to the first non-optional command.
 
 ```
 /fetch? | /validate? | /deploy

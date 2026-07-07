@@ -94,7 +94,7 @@ them. Redirection (`>`, `>>`) is stored on the final command in a pipeline only.
 
 `/foo?` marks a command as optional — its return value may be absent. When
 optional commands are chained with `|`, the executor accumulates their
-outputs into an `ExecutionContext` (from `slashcrux`) and passes it as JSON
+outputs into a `slashcrux::ExecutionContext` and passes it as JSON
 to the first non-optional command at the end of the chain:
 
 ```text
