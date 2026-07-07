@@ -71,9 +71,19 @@ slash-lib selectively re-exports from slash-core via facade modules
 
 ### ExecutionPlan (slash-core)
 
-`program_to_plan()` compiles AST to flat Vec<ExecutionStep>.
+`program_to_plan()` compiles AST to flat `Vec<ExecutionStep>`.
 Step types: Sequential, ErrorRecovery, Pipe, PipeErr,
 ContextAccumulation. Consumed by crux-core.
+
+### Crux integration (slash_plan / slash_run)
+
+Two public entry-points in `slash-core` bridge the AST to crux:
+- `slash_plan(input: &str) -> Result<ExecutionPlan>` — annotated
+  `#[crux::agent]`; fully replayable (trace only, no side-effects).
+- `slash_run<R: CommandRunner>(input: &str, runner: R) -> Result<Output>`
+  — constructs `CruxCtx` manually (cannot use the macro; it executes).
+Both call `parse()` then `program_to_plan()` internally, so tracing
+covers the full parse + compile path.
 
 ## Conventions
 

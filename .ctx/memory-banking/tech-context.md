@@ -48,3 +48,6 @@ cargo fmt --all -- --check
   `cargo build -p slash-lib --no-default-features`
 - No quoting/escaping in tokenizer — ASCII whitespace only
 - `.ctx/` is gitignored — memory bank and baselines are local-only
+- `.taskit-cache/` and `.xtask-cache/` are build caches — keep out of git
+- Pre-push hook skips `cargo llvm-cov` when Homebrew Rust is active
+  (Homebrew toolchain lacks `llvm-profdata`); CI enforces coverage threshold
