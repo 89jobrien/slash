@@ -132,20 +132,26 @@ EOF
 
           START="<!-- cargo-rail-ci badge start -->"
           END="<!-- cargo-rail-ci badge end -->"
-          BLOCK="${START}"$'\n'"${BADGE}"$'\n'"${END}"
+
+          # Write block to a temp file — avoids awk -v multiline string issues
+          BADGE_FILE=$(mktemp)
+          printf '%s\n%s\n%s\n' "${START}" "${BADGE}" "${END}" > "${BADGE_FILE}"
 
           if grep -qF "${START}" README.md; then
             # Replace existing badge block in-place
-            awk -v block="${BLOCK}" \
-              '/<!-- cargo-rail-ci badge start -->/{p=1; print block; next}
-               p && /<!-- cargo-rail-ci badge end -->/{p=0; next}
-               !p' README.md > README.md.tmp
+            awk -v start="${START}" -v end="${END}" -v bf="${BADGE_FILE}" '
+              $0 == start { while ((getline line < bf) > 0) print line; close(bf); p=1; next }
+              p && $0 == end { p=0; next }
+              !p
+            ' README.md > README.md.tmp
             mv README.md.tmp README.md
           else
-            # Prepend badge block
-            printf '%s\n\n' "${BLOCK}" | cat - README.md > README.md.tmp
+            # Prepend badge block followed by a blank line
+            { cat "${BADGE_FILE}"; echo; cat README.md; } > README.md.tmp
             mv README.md.tmp README.md
           fi
+
+          rm -f "${BADGE_FILE}"
 
           # Ensure trailing newline
           [ -n "$(tail -c1 README.md)" ] && echo >> README.md || true
