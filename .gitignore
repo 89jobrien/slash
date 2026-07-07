@@ -11,3 +11,4 @@ target/
 !.ctx/handoff.*.config.toml.example
 .ctx/.initialized
 # handoff-end
+.kgx/

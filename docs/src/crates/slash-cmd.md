@@ -1,0 +1,3 @@
+# slash-cmd
+
+<!-- Crate documentation -->

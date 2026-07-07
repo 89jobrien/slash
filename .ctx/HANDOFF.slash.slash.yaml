@@ -5,11 +5,7 @@ items: []
 log:
 - date: null
   summary: 'Crux integration Tasks 1-4 — slash_plan agent (parse+compile_plan, #[crux::agent], fully replayable), slash_run orchestrator (parse+compile_plan+execute, manual CruxCtx, generic over CommandRunner), serde derives on all AST types, 17 new integration tests covering trace step ordering, error stage identification, snapshot capture, and replay cache correctness; 169 tests passing.'
-  commits:
-  - sha: 332a9d2
-    branch: main
-  - sha: 60bdeab
-    branch: main
+  commits: []
   session: 15
 - date: null
   summary: Brainstormed and implemented structural variable expansion — Segment type, Token::VarRef/Interpolated, Vec<Segment> in AST, resolve_segments() in SlenvLoader; 142 tests pass, zero clippy warnings; e2bea8c on main.

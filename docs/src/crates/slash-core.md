@@ -1,0 +1,3 @@
+# slash-core
+
+<!-- Crate documentation -->

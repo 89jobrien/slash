@@ -52,7 +52,6 @@ pub(crate) fn parse_builder_chain(bare: &str) -> Result<ChainParts, ()> {
                 name: cmd_name.to_string(),
                 primary,
                 args,
-                ..ChainParts::default()
             });
         }
     }
@@ -62,11 +61,12 @@ pub(crate) fn parse_builder_chain(bare: &str) -> Result<ChainParts, ()> {
         Some((cmd_raw, chain)) => Ok(ChainParts {
             name: cmd_raw.to_string(),
             args: parse_chain(chain)?,
-            ..ChainParts::default()
+            primary: None,
         }),
         None => Ok(ChainParts {
             name: s.to_string(),
-            ..ChainParts::default()
+            primary: None,
+            args: Vec::new(),
         }),
     }
 }

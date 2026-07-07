@@ -55,6 +55,15 @@ Load order: .slenv > .env > dotenvx encrypted .env > process env.
 `$KEY` and `${KEY}` recognized structurally at lex time as
 `Token::Variable` nodes. Resolved at execution, not parse time.
 
+### Typed builder-chain methods (SCL-014)
+
+Builder-chain arguments (`/find.type(file).name(foo)`) are validated per command
+via a command-local method enum implementing `TryFrom<&Arg>`. Each builtin owns
+its enum — e.g. `FindMethod` (`crates/lib/src/builtins/find.rs:9`), `WriteMethod`,
+`ExecMethod`, `EchoMethod` — so unknown methods fail at conversion with a typed
+error instead of stringly-typed dispatch. Adding a method = extending that
+command's enum and its `TryFrom` match arm.
+
 ### Re-export facade (slash-lib)
 
 slash-lib selectively re-exports from slash-core via facade modules

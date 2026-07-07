@@ -1,0 +1,89 @@
+[workspace]
+crates = [
+  { dir = "crates/lang", pkg = "slash-lang" },
+  { dir = "crates/testing", pkg = "slash-testing" },
+  { dir = "crates/lib", pkg = "slash-lib" },
+  { dir = "crates/core", pkg = "slash-core" },
+  { dir = "crates/cmd", pkg = "slash-cmd" },
+]
+# offline_skip = "test(/.*network.*/)"
+
+
+[[workspace.propagation]]
+source = "slash-core"
+dependents = ["slash-lib"]
+
+[[workspace.propagation]]
+source = "slash-lang"
+dependents = ["slash-testing", "slash-lib", "slash-core"]
+
+[[workspace.propagation]]
+source = "slash-lib"
+dependents = ["slash-testing", "slash-cmd"]
+
+[[workspace.propagation]]
+source = "slash-testing"
+dependents = ["slash-lang", "slash-lib", "slash-core"]
+
+[protocol]
+lockfile = "taskit-protocol.lock"
+
+[[protocol.surfaces]]
+name = "slash-core-command"
+path = "crates/core/src/command.rs"
+
+[[protocol.surfaces]]
+name = "slash-core-executor"
+path = "crates/core/src/executor.rs"
+
+# Coverage enforcement: run `taskit coverage` to check.
+
+[coverage]
+crate_name = "slash-lib"
+threshold = 80.0
+
+[ci]
+# cruxfile = "Cruxfile"
+
+[[ci.steps]]
+name = "self-check"
+cmd = "self-check"
+gate = true
+
+[[ci.steps]]
+name = "fmt --check"
+cmd = "fmt --check"
+gate = false
+
+[[ci.steps]]
+name = "lint"
+cmd = "lint"
+gate = false
+
+[[ci.steps]]
+name = "compile-tests"
+cmd = "compile-tests"
+gate = false
+
+[[ci.steps]]
+name = "test"
+cmd = "test"
+gate = false
+
+[[ci.steps]]
+name = "check-deps"
+cmd = "check-deps"
+gate = false
+
+[[ci.steps]]
+name = "check-protocol-drift"
+cmd = "check-protocol-drift"
+gate = false
+
+# Git flow: main (stable) -> staging (work) -> release (publish) -> main
+# These are the defaults; uncomment to customize branch names.
+#
+# [flow]
+# main = "main"
+# staging = "staging"
+# release = "release"
