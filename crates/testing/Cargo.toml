@@ -11,9 +11,9 @@ categories = ["development-tools::testing"]
 rust-version.workspace = true
 
 [dependencies]
-slash-lang = { workspace = true }
 proptest = { workspace = true }
+slash-lang = { workspace = true }
 
 [dev-dependencies]
+serde_json = { workspace = true } #unified
 slash-lib = { workspace = true }
-serde_json = "1.0"

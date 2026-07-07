@@ -11,8 +11,8 @@ categories = ["parsing"]
 rust-version.workspace = true
 
 [dependencies]
+serde = { workspace = true } #unified
 thiserror = { workspace = true }
-serde = { version = "1.0", features = ["derive"] }
 
 [dev-dependencies]
 proptest = { workspace = true }
