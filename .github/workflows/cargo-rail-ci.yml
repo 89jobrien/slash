@@ -59,14 +59,29 @@ jobs:
         run: cargo rail unify --check --explain
 
       - name: Explain impacted crates
-        run: cargo rail plan --merge-base --explain
+        shell: bash
+        env:
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
+            cargo rail plan --from "${PUSH_BEFORE}" --to "${GITHUB_SHA}" --explain
+          else
+            cargo rail plan --merge-base --explain
+          fi
 
       - name: Planner gate
         id: rail_plan
         shell: bash
+        env:
+          PUSH_BEFORE: ${{ github.event.before }}
         run: |
           set -euo pipefail
-          OUTPUT=$(cargo rail plan --merge-base -f github)
+          if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
+            OUTPUT=$(cargo rail plan --from "${PUSH_BEFORE}" --to "${GITHUB_SHA}" -f github)
+          else
+            OUTPUT=$(cargo rail plan --merge-base -f github)
+          fi
           echo "$OUTPUT"
           # should_run=true when test or build surface is active
           BUILD=$(echo "$OUTPUT" | grep '^build=' | cut -d= -f2 || echo "false")
@@ -105,7 +120,16 @@ jobs:
 
       - name: Run targeted checks for affected crates only
         if: ${{ needs.plan.outputs.should_run == 'true' }}
-        run: cargo rail run --merge-base --profile ci
+        shell: bash
+        env:
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
+            cargo rail run --since "${PUSH_BEFORE}" --profile ci
+          else
+            cargo rail run --merge-base --profile ci
+          fi
 
   update-readme-badge:
     name: Update README badge
