@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "algorithm": "sha256-normalized-core-contract-v1",
+  "surfaces": [
+    {
+      "name": "slash-core-command",
+      "path": "crates/core/src/command.rs",
+      "hash": "e8ec9e184c21bd5ac6464c58198528da6729d8e01bf74aac2ee1d55dc2ce7dbd"
+    },
+    {
+      "name": "slash-core-executor",
+      "path": "crates/core/src/executor.rs",
+      "hash": "4e610ef5022a99587619f94777ec5a12e473051484646cfcdf9af1b453e72fa5"
+    }
+  ]
+}

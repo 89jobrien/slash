@@ -15,12 +15,14 @@ slash-lang = { workspace = true }
 slashcrux = "0.1.2"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-anyhow = "1.0"
-indexmap = "2.0"
 dotenvy = "0.15"
 crux = { workspace = true }
 crux-runtime = { path = "/Users/joe/dev/crux/crates/crux-runtime", version = "0.3.0" }
 tokio = { workspace = true }
+
+[package.metadata.cargo-machete]
+# crux-runtime is expanded by the #[crux::agent] proc-macro; not referenced directly
+ignored = ["crux-runtime"]
 
 [dev-dependencies]
 slash-testing = { workspace = true }
