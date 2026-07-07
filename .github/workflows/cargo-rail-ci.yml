@@ -63,10 +63,24 @@ jobs:
 
       - name: Planner gate
         id: rail_plan
-        uses: loadingalias/cargo-rail-action@v1
-        with:
-          version: latest
-          args: plan --merge-base -f github
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUTPUT=$(cargo rail plan --merge-base -f github)
+          echo "$OUTPUT"
+          # Forward all key=value pairs to GITHUB_OUTPUT
+          echo "$OUTPUT" >> "$GITHUB_OUTPUT"
+          # should_run=true when test or build surface is active
+          BUILD=$(echo "$OUTPUT" | grep '^build=' | cut -d= -f2)
+          TEST=$(echo "$OUTPUT" | grep '^test=' | cut -d= -f2)
+          if [ "${BUILD}" = "true" ] || [ "${TEST}" = "true" ]; then
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+          fi
+          # Emit scope_json from the surfaces line
+          SURFACES=$(echo "$OUTPUT" | grep '^surfaces=' | cut -d= -f2-)
+          echo "scope_json=${SURFACES:-{}}" >> "$GITHUB_OUTPUT"
 
   targeted-ci:
     name: Run targeted CI profile
