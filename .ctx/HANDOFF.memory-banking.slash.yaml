@@ -1,108 +1,38 @@
 project: slash
 id: slash
-updated: 2026-07-02
-items:
-- id: SCL-014
-  doob_uuid: null
-  name: null
-  priority: P1
-  status: open
-  title: Trait-per-command method validation
-  description: |
-    Each builtin should define typed methods via its own trait, with compile-time validation that .method() calls are valid for the command. Currently methods are just string args interpreted by each handler.
-  files:
-  - crates/lib/src/command.rs
-  - crates/lib/src/builtins/
-  completed: null
-  extra: []
-- id: SCL-015
-  doob_uuid: null
-  name: null
-  priority: P2
-  status: open
-  title: Update README and CLAUDE.md for new tool orchestration model
-  description: |
-    README still describes the old parser-only project. CLAUDE.md needs updates for the new builtins, env resolution, obfsck integration, and slashcrux/slash-core architecture.
-  files:
-  - README.md
-  - CLAUDE.md
-  completed: null
-  extra: []
-- id: SCL-016
-  doob_uuid: null
-  name: null
-  priority: P2
-  status: open
-  title: Feature-gate obfsck dependency to reduce default compile time
-  description: |
-    obfsck pulls in heavy deps via its default features. Need to either add a feature gate in obfsck for core-only use, or feature-gate the /obfsck builtin in slash-lib behind a cargo feature.
-  files:
-  - crates/lib/Cargo.toml
-  - crates/lib/src/builtins/mod.rs
-  completed: null
-  extra: []
-- id: SCL-018
-  doob_uuid: null
-  name: null
-  priority: P1
-  status: open
-  title: Replace slash-lib Context with slashcrux ExecutionContext
-  description: |
-    ExecutionContext in slashcrux replaces the hand-rolled Context type in executor.rs. Update executor.rs optional-chain accumulation to use slashcrux::ExecutionContext (IndexMap<String, Option<Value>>).
-  files:
-  - crates/lib/src/executor.rs
-  - crates/core/src/executor.rs
-  completed: null
-  extra: []
-- id: SCL-019
-  doob_uuid: null
-  name: null
-  priority: P2
-  status: open
-  title: Implement Program→Plan compiler in slash-core
-  description: |
-    plan.rs scaffolded in slash-core but needs a complete implementation mapping Op::And→sequential, Op::Or→recovery, Op::Pipe→pipe, optional-chain→ExecutionContext. Produces ExecutionPlan (Vec<ExecutionStep>) consumed by crux-core.
-  files:
-  - crates/core/src/plan.rs
-  completed: null
-  extra: []
+updated: 2026-07-06
+items: []
 log:
-- date: 2026-04-17
+- date: 2026-07-06
   summary: |
-    Handoff workflow executed. Identified failing test plan_error_recovery in slash-core: program_to_plan inspects current pipeline.operator instead of prior pipeline's operator for || detection. Requires fix to trace operator from previous pipeline. All other tests passing. rust-version stable at 1.85 workspace-wide. Next: fix plan.rs error recovery logic (SCL-019).
+    Closed SCL-014/015/016/018/019 in doob — all completed in prior sessions
+    (sessions 11–15). SCL-014: typed method enums (b55d437). SCL-015: README/CLAUDE.md
+    updated. SCL-016: obfsck feature-gated (default on). SCL-018: pub type Context =
+    ExecutionContext in core/executor.rs. SCL-019: program_to_plan() complete with tests.
   commits: []
 - date: 2026-04-17
   summary: |
-    Closed SCL-017: slash-core wired into workspace (64becb4, forge agent). Fixed rust-version mismatch — all six Cargo.toml files now inherit 1.85 from workspace; previously hardcoded 1.70.
+    Handoff workflow executed. Identified failing test plan_error_recovery in slash-core:
+    program_to_plan inspects current pipeline.operator instead of prior pipeline's operator
+    for || detection. Requires fix to trace operator from previous pipeline. All other tests
+    passing. rust-version stable at 1.85 workspace-wide. Next: fix plan.rs error recovery
+    logic (SCL-019).
+  commits: []
+- date: 2026-04-17
+  summary: |
+    Closed SCL-017: slash-core wired into workspace (64becb4, forge agent). Fixed
+    rust-version mismatch — all six Cargo.toml files now inherit 1.85 from workspace;
+    previously hardcoded 1.70.
   commits: []
 - date: 2026-04-16
   summary: |
-    Session 8: Architecture design session — decided on slashcrux shared vocabulary crate (D2: Priority/Urgency orthogonal to Budget), slash-core extraction layer, and three-tier dependency graph (slashcrux → slash-core/crux-core → slash-lib/crux). slashcrux crate created at ~/dev/slashcrux with Priority, Urgency, StepStatus, ExecutionContext. slash-core scaffolded at crates/core/. crux-core Cargo.toml updated to depend on slashcrux. SCL-017 through SCL-019 opened for wiring work.
+    Session 8: Architecture design session — decided on slashcrux shared vocabulary crate
+    (D2: Priority/Urgency orthogonal to Budget), slash-core extraction layer, and three-tier
+    dependency graph (slashcrux → slash-core/crux-core → slash-lib/crux). slashcrux crate
+    created at ~/dev/slashcrux with Priority, Urgency, StepStatus, ExecutionContext.
+    slash-core scaffolded at crates/core/. crux-core Cargo.toml updated to depend on
+    slashcrux. SCL-017 through SCL-019 opened for wiring work.
   commits: []
-- date: 2026-04-12
-  summary: |
-    Redesigned as AI agent tool orchestration language; SlashCommand trait + CommandRegistry; primary arg syntax /cmd(val); lexer respects balanced parens; 5 pure-Rust builtins (echo, read, write, exec, find); /obfsck builtin + --redact auto-redaction via obfsck git dep; lazy .slenv/.env loading via dotenvy with $KEY resolution and dotenvx fallback; secret detection warnings; mise.toml pins Rust 1.94.0; 126 tests passing
-  commits:
-  - !Sha '0067906'
-  - !Sha c7e0848
-  - !Sha 8e15db4
-  - !Sha 2487c33
-  - !Sha 0c2da58
-  - !Sha dd8efc5
-- date: 2026-04-12
-  summary: |
-    Added README.md, LICENSE-APACHE, and readme fields to all four Cargo.toml files (SCL-011); all open items resolved, project ready for crates.io publish
-  commits: []
-- date: 2026-04-11
-  summary: |
-    Implemented SOLID executor (Executor<R: CommandRunner> port/adapter pattern, orchestrates &&/||/|/|&/optional-context/redirect); Token enum in lexer (eliminated 4 parser helper fns); ParseError gains token+position fields with thiserror Display; Command::new requires priority (no silent overwrite); batch quick fixes; 18 tests added (108 total); examples and doc comments added
-  commits:
-  - !Sha f40c37a
-  - !Sha aad1048
-- date: 2026-04-11
-  summary: |
-    Added verbosity suffix (+/-), builder-chain args (/cmd.flag(val)), optional suffix (?), Execute trait + PipeValue/Context types, urgency as suffix, CLAUDE.md, renamed urgency.rs to suffixes.rs, filed 17 GitHub issues
-  commits:
-  - !Sha dc6c742
 notes: |
-  Slash is an AI agent tool orchestration language. Session 8 introduced the slashcrux shared vocabulary crate and slash-core orchestration layer as part of a three-way architecture (slashcrux → slash-core/crux-core → slash-lib/crux). slash-core wired into workspace (SCL-017 closed). Known issue: plan_error_recovery test failing— program_to_plan checks current pipeline.operator instead of previous pipeline's operator to detect error recovery (`||`); fix needed in crates/core/src/plan.rs.
+  All HANDOFF items resolved. No active open work remaining as of 2026-07-06.
+  Slash is fully integrated with Crux. Next work: crates.io publish or new feature work.
