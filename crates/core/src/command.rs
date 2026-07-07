@@ -1,4 +1,5 @@
 use slash_lang::parser::ast::Arg;
+use slash_lang::parser::segment::Segment;
 
 use crate::executor::{CommandOutput, ExecutionError, PipeValue};
 
@@ -55,4 +56,46 @@ pub trait SlashCommand: Send + Sync {
         args: &[Arg],
         input: Option<&PipeValue>,
     ) -> Result<CommandOutput, ExecutionError>;
+}
+
+// ============================================================================
+// ARG RESOLVER PORT
+// ============================================================================
+
+/// Port: resolves a sequence of pre-parsed [`Segment`]s into a single string.
+///
+/// The composition root wires in a concrete resolver. Domain code (e.g.
+/// [`CommandRegistry`](crate::registry::CommandRegistry)) stays generic over
+/// this trait so that env-loading behaviour can be swapped without modifying
+/// the registry.
+pub trait ArgResolver {
+    fn resolve(&self, segments: &[Segment]) -> String;
+}
+
+/// Adapter: resolves segments via a [`SlenvLoader`](crate::env::SlenvLoader)
+/// (`.slenv` → `.env` → dotenvx → process env).
+pub struct SlenvArgResolver(pub crate::env::SlenvLoader);
+
+impl ArgResolver for SlenvArgResolver {
+    fn resolve(&self, segments: &[Segment]) -> String {
+        self.0.resolve_segments(segments)
+    }
+}
+
+/// Adapter: pass-through resolver that returns literals unchanged and leaves
+/// `$VAR` references unexpanded. Used in tests and contexts where env
+/// resolution is not desired.
+pub struct NoopArgResolver;
+
+impl ArgResolver for NoopArgResolver {
+    fn resolve(&self, segments: &[Segment]) -> String {
+        use slash_lang::parser::segment::Segment;
+        segments
+            .iter()
+            .map(|s| match s {
+                Segment::Literal(lit) => lit.as_str(),
+                Segment::VarRef(key) => key.as_str(),
+            })
+            .collect()
+    }
 }

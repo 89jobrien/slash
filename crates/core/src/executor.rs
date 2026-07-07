@@ -1,5 +1,3 @@
-use std::io::Write as _;
-
 use serde_json::Value;
 use slash_lang::parser::ast::{Command, Op, Program, Redirection};
 use slashcrux::ExecutionContext;
@@ -66,6 +64,39 @@ pub enum ExecutionError {
 }
 
 // ============================================================================
+// OUTPUT SINK PORT
+// ============================================================================
+
+/// Port: writes output bytes to a destination (file, buffer, etc.).
+///
+/// Injected into [`Executor`] so that redirect semantics (`>`, `>>`) can be
+/// tested without real filesystem I/O.
+pub trait OutputSink {
+    fn write_truncate(&self, path: &str, data: &[u8]) -> Result<(), ExecutionError>;
+    fn write_append(&self, path: &str, data: &[u8]) -> Result<(), ExecutionError>;
+}
+
+/// Adapter: writes to the real filesystem using `std::fs`.
+pub struct FsOutputSink;
+
+impl OutputSink for FsOutputSink {
+    fn write_truncate(&self, path: &str, data: &[u8]) -> Result<(), ExecutionError> {
+        std::fs::write(path, data).map_err(|e| ExecutionError::Redirect(e.to_string()))
+    }
+
+    fn write_append(&self, path: &str, data: &[u8]) -> Result<(), ExecutionError> {
+        use std::io::Write as _;
+        let mut file = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path)
+            .map_err(|e| ExecutionError::Redirect(e.to_string()))?;
+        file.write_all(data)
+            .map_err(|e| ExecutionError::Redirect(e.to_string()))
+    }
+}
+
+// ============================================================================
 // PORTS (TRAITS)
 // ============================================================================
 
@@ -103,9 +134,9 @@ pub trait Execute {
 /// Orchestration engine that walks a [`Program`] AST and applies shell-like
 /// execution semantics.
 ///
-/// Generic over [`CommandRunner`] so the actual command dispatch is pluggable.
-/// The composition root wires in a concrete runner (e.g., a process spawner,
-/// a hook dispatcher, or a test double).
+/// Generic over [`CommandRunner`] (command dispatch) and [`OutputSink`]
+/// (redirect I/O) so both concerns are pluggable. The composition root wires
+/// in concrete adapters; tests inject doubles without touching real files.
 ///
 /// # Semantics
 ///
@@ -115,14 +146,26 @@ pub trait Execute {
 /// - `?` suffix — marks a command as optional; optional commands in sequence
 ///   accumulate their outputs into a [`Context`], which is serialized as JSON
 ///   and passed to the first non-optional command that follows.
-/// - `>` / `>>` — redirect the final command's stdout to a file.
-pub struct Executor<R: CommandRunner> {
+/// - `>` / `>>` — redirect the final command's stdout to a file via [`OutputSink`].
+pub struct Executor<R: CommandRunner, S: OutputSink = FsOutputSink> {
     runner: R,
+    pub(crate) sink: S,
 }
 
-impl<R: CommandRunner> Executor<R> {
+impl<R: CommandRunner> Executor<R, FsOutputSink> {
+    /// Create an executor with real filesystem redirect support.
     pub fn new(runner: R) -> Self {
-        Self { runner }
+        Self {
+            runner,
+            sink: FsOutputSink,
+        }
+    }
+}
+
+impl<R: CommandRunner, S: OutputSink> Executor<R, S> {
+    /// Create an executor with a custom [`OutputSink`].
+    pub fn with_sink(runner: R, sink: S) -> Self {
+        Self { runner, sink }
     }
 
     /// Consume the executor and return the underlying runner.
@@ -133,7 +176,7 @@ impl<R: CommandRunner> Executor<R> {
     }
 }
 
-impl<R: CommandRunner> Execute for Executor<R> {
+impl<R: CommandRunner, S: OutputSink> Execute for Executor<R, S> {
     fn execute(&self, program: &Program) -> Result<Option<PipeValue>, ExecutionError> {
         let mut last_output: Option<PipeValue> = None;
         let mut last_success = true;
@@ -153,8 +196,12 @@ impl<R: CommandRunner> Execute for Executor<R> {
                 }
             }
 
-            let (output, success) =
-                run_pipeline(&self.runner, &pipeline.commands, last_output.take())?;
+            let (output, success) = run_pipeline(
+                &self.runner,
+                &self.sink,
+                &pipeline.commands,
+                last_output.take(),
+            )?;
             last_output = output;
             last_success = success;
             skip_reason = pipeline.operator.as_ref();
@@ -173,8 +220,9 @@ impl<R: CommandRunner> Execute for Executor<R> {
 /// `initial_input` is passed to the first command (used when the caller wants
 /// to seed the pipeline — currently always `None` in practice, since `&&`/`||`
 /// do not pipe output between pipelines).
-fn run_pipeline<R: CommandRunner>(
+fn run_pipeline<R: CommandRunner, S: OutputSink>(
     runner: &R,
+    sink: &S,
     commands: &[Command],
     initial_input: Option<PipeValue>,
 ) -> Result<(Option<PipeValue>, bool), ExecutionError> {
@@ -216,7 +264,10 @@ fn run_pipeline<R: CommandRunner>(
             // Handle output redirection (closes the pipeline for further `|`).
             if let Some(redirect) = &cmd.redirect {
                 if let Some(stdout) = result.stdout {
-                    write_redirect(redirect, &stdout)?;
+                    match redirect {
+                        Redirection::Truncate(path) => sink.write_truncate(path, &stdout)?,
+                        Redirection::Append(path) => sink.write_append(path, &stdout)?,
+                    }
                 }
                 pipe_input = None;
             } else {
@@ -241,19 +292,98 @@ fn run_pipeline<R: CommandRunner>(
     Ok((pipe_input, last_success))
 }
 
-fn write_redirect(redirect: &Redirection, data: &[u8]) -> Result<(), ExecutionError> {
-    match redirect {
-        Redirection::Truncate(path) => {
-            std::fs::write(path, data).map_err(|e| ExecutionError::Redirect(e.to_string()))
+#[cfg(test)]
+mod tests {
+    use std::cell::RefCell;
+
+    use slash_lang::parser::ast::Command;
+    use slash_lang::parser::parse;
+
+    use super::*;
+
+    /// Test double: captures redirect writes in memory instead of hitting the FS.
+    struct SpySink {
+        truncates: RefCell<Vec<(String, Vec<u8>)>>,
+        appends: RefCell<Vec<(String, Vec<u8>)>>,
+    }
+
+    impl SpySink {
+        fn new() -> Self {
+            Self {
+                truncates: RefCell::new(vec![]),
+                appends: RefCell::new(vec![]),
+            }
         }
-        Redirection::Append(path) => {
-            let mut file = std::fs::OpenOptions::new()
-                .create(true)
-                .append(true)
-                .open(path)
-                .map_err(|e| ExecutionError::Redirect(e.to_string()))?;
-            file.write_all(data)
-                .map_err(|e| ExecutionError::Redirect(e.to_string()))
+    }
+
+    impl OutputSink for SpySink {
+        fn write_truncate(&self, path: &str, data: &[u8]) -> Result<(), ExecutionError> {
+            self.truncates
+                .borrow_mut()
+                .push((path.to_owned(), data.to_vec()));
+            Ok(())
         }
+
+        fn write_append(&self, path: &str, data: &[u8]) -> Result<(), ExecutionError> {
+            self.appends
+                .borrow_mut()
+                .push((path.to_owned(), data.to_vec()));
+            Ok(())
+        }
+    }
+
+    /// Minimal runner that echoes its primary arg as stdout bytes.
+    struct EchoRunner;
+
+    impl CommandRunner for EchoRunner {
+        fn run(
+            &self,
+            cmd: &Command,
+            _input: Option<&PipeValue>,
+        ) -> Result<CommandOutput, ExecutionError> {
+            let out = cmd
+                .primary
+                .as_ref()
+                .map(|segs| {
+                    segs.iter()
+                        .filter_map(|s| {
+                            if let slash_lang::parser::segment::Segment::Literal(l) = s {
+                                Some(l.as_str())
+                            } else {
+                                None
+                            }
+                        })
+                        .collect::<Vec<_>>()
+                        .join("")
+                })
+                .unwrap_or_default();
+            Ok(CommandOutput::with_stdout(format!("{out}\n").into_bytes()))
+        }
+    }
+
+    #[test]
+    fn redirect_truncate_uses_sink() {
+        let sink = SpySink::new();
+        let ex = Executor::with_sink(EchoRunner, sink);
+        let prog = parse("/echo(hello) > /tmp/out.txt").unwrap();
+        ex.execute(&prog).unwrap();
+
+        let written = ex.sink.truncates.borrow();
+        assert_eq!(written.len(), 1);
+        assert_eq!(written[0].0, "/tmp/out.txt");
+        assert_eq!(written[0].1, b"hello\n");
+    }
+
+    #[test]
+    fn redirect_append_uses_sink() {
+        let sink = SpySink::new();
+        let ex = Executor::with_sink(EchoRunner, sink);
+        let prog = parse("/echo(world) >> /tmp/out.txt").unwrap();
+        ex.execute(&prog).unwrap();
+
+        let written = ex.sink.appends.borrow();
+        assert_eq!(written.len(), 1);
+        assert_eq!(written[0].0, "/tmp/out.txt");
+        assert_eq!(written[0].1, b"world\n");
     }
 }

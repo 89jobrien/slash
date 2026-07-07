@@ -3,27 +3,46 @@ use std::collections::HashMap;
 use slash_lang::parser::ast::Command;
 
 use crate::builtins;
-use crate::command::SlashCommand;
+use crate::command::{ArgResolver, SlashCommand, SlenvArgResolver};
 use crate::env::SlenvLoader;
 use crate::executor::{CommandOutput, CommandRunner, ExecutionError, PipeValue};
 
 /// A table of [`SlashCommand`] implementations dispatched by name.
 ///
+/// Generic over [`ArgResolver`] so env-resolution behaviour is pluggable.
+/// The default resolver is [`SlenvArgResolver`], which loads `.slenv`/`.env`.
+/// Tests can inject [`NoopArgResolver`](crate::command::NoopArgResolver) to
+/// bypass file I/O entirely.
+///
 /// Implements [`CommandRunner`] so it plugs directly into the existing
 /// [`Executor`](crate::executor::Executor) orchestration engine.
-pub struct CommandRegistry {
+pub struct CommandRegistry<A: ArgResolver = SlenvArgResolver> {
     commands: HashMap<String, Box<dyn SlashCommand>>,
-    env: SlenvLoader,
+    resolver: A,
 }
 
-impl CommandRegistry {
+impl CommandRegistry<SlenvArgResolver> {
     /// Create a registry with all builtins and env resolution from `dir/.slenv`.
     pub fn new(env: SlenvLoader) -> Self {
         let mut commands = HashMap::new();
         for cmd in builtins::all() {
             commands.insert(cmd.name().to_string(), cmd);
         }
-        Self { commands, env }
+        Self {
+            commands,
+            resolver: SlenvArgResolver(env),
+        }
+    }
+}
+
+impl<A: ArgResolver> CommandRegistry<A> {
+    /// Create a registry with a custom arg resolver.
+    pub fn with_resolver(resolver: A) -> Self {
+        let mut commands = HashMap::new();
+        for cmd in builtins::all() {
+            commands.insert(cmd.name().to_string(), cmd);
+        }
+        Self { commands, resolver }
     }
 
     /// Register a custom command.
@@ -32,7 +51,7 @@ impl CommandRegistry {
     }
 }
 
-impl CommandRunner for CommandRegistry {
+impl<A: ArgResolver> CommandRunner for CommandRegistry<A> {
     fn run(
         &self,
         cmd: &Command,
@@ -44,7 +63,7 @@ impl CommandRunner for CommandRegistry {
             .ok_or_else(|| ExecutionError::Runner(format!("unknown command: /{}", cmd.name)))?;
 
         // Resolve $KEY in primary arg.
-        let primary = cmd.primary.as_ref().map(|p| self.env.resolve_segments(p));
+        let primary = cmd.primary.as_ref().map(|p| self.resolver.resolve(p));
 
         // Resolve $KEY in all arg values.
         let resolved_args: Vec<slash_lang::parser::ast::Arg> = cmd
@@ -54,7 +73,7 @@ impl CommandRunner for CommandRegistry {
                 name: a.name.clone(),
                 value: a.value.as_ref().map(|v| {
                     vec![slash_lang::parser::segment::Segment::Literal(
-                        self.env.resolve_segments(v),
+                        self.resolver.resolve(v),
                     )]
                 }),
             })
