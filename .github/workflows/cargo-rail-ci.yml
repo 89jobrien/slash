@@ -1,0 +1,164 @@
+name: cargo-rail-ci
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: cargo-rail-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_NET_GIT_FETCH_WITH_CLI: true
+
+jobs:
+  plan:
+    name: Plan affected crates
+    runs-on: ubuntu-latest
+    outputs:
+      should_run: ${{ steps.rail_plan.outputs.should_run }}
+      scope_json: ${{ steps.rail_plan.outputs.scope_json }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install cargo-rail binary
+        uses: brndnmtthws/rust-action-cargo-binstall@v1
+        with:
+          packages: cargo-rail
+
+      - name: Initialize cargo-rail if config is missing
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -f .config/rail.toml ] && [ ! -f rail.toml ] && [ ! -f .cargo-rail.toml ] && [ ! -d .cargo-rail ]; then
+            cargo rail init
+          fi
+
+      - name: Synchronize cargo-rail configuration
+        run: cargo rail config sync
+
+      - name: Validate cargo-rail configuration
+        run: cargo rail config validate
+
+      - name: Preview dependency graph hygiene
+        run: cargo rail unify --check --explain
+
+      - name: Explain impacted crates
+        run: cargo rail plan --merge-base --explain
+
+      - name: Planner gate
+        id: rail_plan
+        uses: loadingalias/cargo-rail-action@v1
+        with:
+          version: latest
+          args: plan --merge-base -f github
+
+  targeted-ci:
+    name: Run targeted CI profile
+    runs-on: ubuntu-latest
+    needs: plan
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install cargo-rail binary
+        uses: brndnmtthws/rust-action-cargo-binstall@v1
+        with:
+          packages: cargo-rail
+
+      - name: No-op when nothing changed
+        if: ${{ needs.plan.outputs.should_run != 'true' }}
+        run: echo "cargo-rail planner detected no affected crates."
+
+      - name: Run targeted checks for affected crates only
+        if: ${{ needs.plan.outputs.should_run == 'true' }}
+        run: cargo rail run --merge-base --profile ci
+
+  update-readme-badge:
+    name: Update README badge
+    runs-on: ubuntu-latest
+    needs:
+      - plan
+      - targeted-ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Update README badge block
+        shell: bash
+        env:
+          REPO: ${{ github.repository }}
+          WORKFLOW_FILE: cargo-rail-ci.yml
+        run: |
+          set -euo pipefail
+          BADGE="[![cargo-rail-ci](https://github.com/${REPO}/actions/workflows/${WORKFLOW_FILE}/badge.svg?branch=main&event=push)](https://github.com/${REPO}/actions/workflows/${WORKFLOW_FILE})"
+
+          if [ ! -f README.md ]; then
+            cat > README.md <<EOF
+# $(basename "${REPO}")
+
+<!-- cargo-rail-ci badge start -->
+${BADGE}
+<!-- cargo-rail-ci badge end -->
+
+Rust monorepo with cargo-rail powered targeted CI.
+EOF
+            exit 0
+          fi
+
+          python3 - <<'PY'
+from pathlib import Path
+p = Path('README.md')
+text = p.read_text()
+repo = "${REPO}"
+workflow = "${WORKFLOW_FILE}"
+badge = f"[![cargo-rail-ci](https://github.com/{repo}/actions/workflows/{workflow}/badge.svg?branch=main&event=push)](https://github.com/{repo}/actions/workflows/{workflow})"
+start = "<!-- cargo-rail-ci badge start -->"
+end = "<!-- cargo-rail-ci badge end -->"
+block = f"{start}\n{badge}\n{end}"
+if start in text and end in text:
+    s = text.index(start)
+    e = text.index(end) + len(end)
+    text = text[:s] + block + text[e:]
+else:
+    text = block + "\n\n" + text
+p.write_text(text if text.endswith("\n") else text + "\n")
+PY
+
+      - name: Commit README badge update
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md
+          if git diff --cached --quiet; then
+            echo "No README changes to commit."
+            exit 0
+          fi
+          git commit -m "docs: update cargo-rail workflow badge [skip ci]"
+          git push
