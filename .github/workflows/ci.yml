@@ -28,7 +28,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
 
       - name: Install taskit
-        run: cargo install --git https://github.com/89jobrien/taskit.git
+        run: cargo install --git https://github.com/89jobrien/taskit.git taskit
 
       - name: Run CI pipeline
         run: cargo xtask ci --fail-fast
