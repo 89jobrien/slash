@@ -118,15 +118,13 @@ jobs:
           BADGE="[![cargo-rail-ci](https://github.com/${REPO}/actions/workflows/${WORKFLOW_FILE}/badge.svg?branch=main&event=push)](https://github.com/${REPO}/actions/workflows/${WORKFLOW_FILE})"
 
           if [ ! -f README.md ]; then
-            cat > README.md <<EOF
-# $(basename "${REPO}")
-
-<!-- cargo-rail-ci badge start -->
-${BADGE}
-<!-- cargo-rail-ci badge end -->
-
-Rust monorepo with cargo-rail powered targeted CI.
-EOF
+            {
+              printf '# %s\n\n' "$(basename "${REPO}")"
+              printf '<!-- cargo-rail-ci badge start -->\n'
+              printf '%s\n' "${BADGE}"
+              printf '<!-- cargo-rail-ci badge end -->\n\n'
+              printf 'Rust monorepo with cargo-rail powered targeted CI.\n'
+            } > README.md
             exit 0
           fi
 
