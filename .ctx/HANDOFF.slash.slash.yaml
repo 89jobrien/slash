@@ -3,6 +3,16 @@ id: slash
 updated: 2026-07-07
 items: []
 log:
+- date: 2026-07-08
+  summary: 'Fuzz CI job added with 30s smoke-runs for fuzz_lex and fuzz_segment; nightly fuzzing commands documented.'
+  commits:
+  - !Object
+    sha: 832a71d
+    branch: main
+  - !Object
+    sha: 228a97f
+    branch: main
+  session: 18
 - date: null
   summary: 'Session 17: cargo-rail-ci workflow added and debugged to green (YAML parse fix, tempfile awk, scope_json key, push-range planner); serde/serde_json hoisted to workspace deps via cargo rail unify; 5 runnable examples added; gm-introspect clean; 171 tests passing.'
   commits:
