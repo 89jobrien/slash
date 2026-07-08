@@ -52,7 +52,7 @@ Commands are whitespace-tokenized with no quoting or escaping. Variable referenc
 
 ### Optional commands and pipe context
 
-`/cmd?` marks a command optional. When optional commands are piped together, their outputs accumulate into a `slashcrux::ExecutionContext`, which is serialized to JSON and passed to the first non-optional command.
+`/cmd?` marks a command optional. When optional commands are piped together, their outputs accumulate into a `Context` object (key = command name, value = `Option<String>`) passed as JSON to the first non-optional command.
 
 ```
 /fetch? | /validate? | /deploy
@@ -106,14 +106,14 @@ and compiler instrumentation flags. Keep the project default toolchain unchanged
 and run fuzz targets by setting `RUSTUP_TOOLCHAIN=nightly` for the command:
 
 ```bash
-RUSTUP_TOOLCHAIN=nightly taskit fuzz fuzz_segment
-RUSTUP_TOOLCHAIN=nightly taskit fuzz fuzz_lex
+env RUSTUP_TOOLCHAIN=nightly taskit fuzz fuzz_segment
+env RUSTUP_TOOLCHAIN=nightly taskit fuzz fuzz_lex
 ```
 
 Pass `--duration <seconds>` before the target name to change the run length:
 
 ```bash
-RUSTUP_TOOLCHAIN=nightly taskit fuzz --duration 300 fuzz_segment
+env RUSTUP_TOOLCHAIN=nightly taskit fuzz --duration 300 fuzz_segment
 ```
 
 ## License
