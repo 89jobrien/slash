@@ -106,14 +106,14 @@ and compiler instrumentation flags. Keep the project default toolchain unchanged
 and run fuzz targets by setting `RUSTUP_TOOLCHAIN=nightly` for the command:
 
 ```bash
-RUSTUP_TOOLCHAIN=nightly taskit fuzz fuzz_segment
-RUSTUP_TOOLCHAIN=nightly taskit fuzz fuzz_lex
+env RUSTUP_TOOLCHAIN=nightly taskit fuzz fuzz_segment
+env RUSTUP_TOOLCHAIN=nightly taskit fuzz fuzz_lex
 ```
 
 Pass `--duration <seconds>` before the target name to change the run length:
 
 ```bash
-RUSTUP_TOOLCHAIN=nightly taskit fuzz --duration 300 fuzz_segment
+env RUSTUP_TOOLCHAIN=nightly taskit fuzz --duration 300 fuzz_segment
 ```
 
 ## License
