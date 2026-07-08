@@ -32,3 +32,30 @@ jobs:
 
       - name: Run CI pipeline
         run: cargo xtask ci --fail-fast
+
+  fuzz:
+    name: Fuzz targets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@nightly
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: fuzz -> fuzz/target
+
+      - name: Install cargo-fuzz
+        run: cargo install cargo-fuzz
+
+      - name: Build fuzz targets
+        run: cargo fuzz build
+        working-directory: fuzz
+
+      - name: Smoke-run fuzz_lex (30s)
+        run: cargo fuzz run fuzz_lex -- -max_total_time=30
+        working-directory: fuzz
+
+      - name: Smoke-run fuzz_segment (30s)
+        run: cargo fuzz run fuzz_segment -- -max_total_time=30
+        working-directory: fuzz
