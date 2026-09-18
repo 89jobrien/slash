@@ -7,8 +7,8 @@
 # enforces the threshold on a rustup toolchain.
 if cargo llvm-cov --version >/dev/null 2>&1 && \
    rustc --print sysroot | xargs -I{} test -f '{}/lib/rustlib/aarch64-apple-darwin/bin/llvm-profdata' 2>/dev/null; then
-    exec cargo xtask pre-push
+    exec cargo xtask check pre-push
 else
     echo "  Skipping coverage (llvm-profdata not available in active sysroot)"
-    cargo xtask pre-commit
+    cargo xtask check pre-commit
 fi
