@@ -1,0 +1,54 @@
+use std::process::Command;
+
+fn slash() -> Command {
+    Command::new(env!("CARGO_BIN_EXE_slash"))
+}
+
+#[test]
+fn list_prints_registered_commands() {
+    let output = slash().arg("--list").output().unwrap();
+
+    assert!(output.status.success());
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    let lines: Vec<_> = stdout.lines().collect();
+    let mut sorted = lines.clone();
+    sorted.sort_unstable();
+
+    assert_eq!(lines, sorted);
+    assert!(lines.contains(&"/echo .text(value)"));
+    assert!(lines.contains(&"/exec .verbose"));
+    assert!(lines.contains(&"/write .append"));
+}
+
+#[test]
+fn ast_json_prints_without_execution() {
+    let output = slash()
+        .args(["--ast-json", "/Build.target(release)! | /echo"])
+        .output()
+        .unwrap();
+
+    assert!(output.status.success());
+    let ast: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let commands = ast["pipelines"][0]["commands"].as_array().unwrap();
+
+    assert_eq!(commands.len(), 2);
+    assert_eq!(commands[0]["name"], "build");
+    assert_eq!(commands[0]["priority"], "High");
+    assert_eq!(commands[0]["urgency"], "Low");
+}
+
+#[test]
+fn ast_json_does_not_execute_the_program() {
+    let dir = std::env::temp_dir().join(format!("slash-ast-json-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+
+    let output = slash()
+        .current_dir(&dir)
+        .args(["--ast-json", "/write(forbidden)"])
+        .output()
+        .unwrap();
+
+    assert!(output.status.success());
+    assert!(!dir.join("forbidden").exists());
+    std::fs::remove_dir_all(dir).unwrap();
+}

@@ -29,6 +29,7 @@ impl TryFrom<&Arg> for ExecMethod {
 /// `/exec(cargo test).verbose` — forward stderr to terminal in real time.
 ///
 /// This is the only builtin that spawns a subprocess.
+// TODO(exec-controls): support working directories, timeouts, and true incremental output streaming.
 pub struct Exec;
 
 impl SlashCommand for Exec {

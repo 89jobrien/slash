@@ -111,10 +111,14 @@ Run a command through the bundled CLI:
 ```bash
 cargo run -p slash-cmd -- '/echo(hello world)'
 cargo run -p slash-cmd -- --redact '/obfsck(sk-example)'
+cargo run -p slash-cmd -- --list
+cargo run -p slash-cmd -- --ast-json '/Build.target(release)! | /echo'
 ```
 
-The CLI syntax is `slash [--redact] <command-string>`. Set `SLASH_REDACT=1` or
-`SLASH_REDACT=true` to redact final output without passing the flag.
+Use `slash --list` to inspect registered commands and their accepted methods. Use
+`slash --ast-json <command-string>` to print the parsed AST without resolving variables or
+executing commands. Set `SLASH_REDACT=1` or `SLASH_REDACT=true` to redact final execution output
+without passing `--redact`.
 
 The language also supports verbosity suffixes: each trailing `+` increases verbosity and each
 trailing `-` decreases it. Values saturate at the signed 8-bit range.
@@ -136,6 +140,7 @@ and run fuzz targets by setting `RUSTUP_TOOLCHAIN=nightly` for the command:
 ```bash
 env RUSTUP_TOOLCHAIN=nightly cargo fuzz run fuzz_segment
 env RUSTUP_TOOLCHAIN=nightly cargo fuzz run fuzz_lex
+env RUSTUP_TOOLCHAIN=nightly cargo fuzz run fuzz_parse
 ```
 
 Pass libFuzzer's `-max_total_time` option after `--` to limit a run:

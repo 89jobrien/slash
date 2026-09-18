@@ -1,8 +1,13 @@
 ---
-status: proposed
+status: superseded
+superseded_by: ../designs/2026-09-17-remove-crux-planning-design.md
 ---
 
 # Plan: Crux Integration for Slash
+
+> Superseded on 2026-09-17. Slash retains direct `Program` execution and no
+> longer includes Crux integration or an `ExecutionPlan` projection. See the
+> [direct execution design](../designs/2026-09-17-remove-crux-planning-design.md).
 
 Date: 2026-07-03
 

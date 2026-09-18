@@ -50,6 +50,14 @@ contract surface.
 
 Coverage is configured for `slash-lib` with an 80 percent threshold.
 
+```sh
+cargo xtask protocol drift
+cargo xtask test coverage --crate-name slash-lib
+```
+
+Use `cargo xtask protocol drift --update` only after reviewing and accepting an intentional
+contract change.
+
 ### Flow Defaults
 
 The optional `[flow]` section is commented out, so taskit uses `main` as stable, `staging` for

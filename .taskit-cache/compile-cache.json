@@ -1,0 +1,94 @@
+{
+  "cargo_lock_hash": "158e17ae59c357a930834371c4cd47227b1e50c7bc20420c3433db16451d0df0",
+  "crates": {
+    "slash-cmd": {
+      "hash": "71c939df48d0fba41168b03972cbf821b3cc585283bdbbb927f3afd83fcbb404",
+      "modules": {
+        "./crates/cmd/Cargo.toml": "6eff2c3164b225d219857340049e24133f414085c1d3efd95fb4f41425c5583c",
+        "./crates/cmd/src/main.rs": "3b77484865708a9edc61be0ba451c9f79e80e27bf30afaee58afb4c0855a6211"
+      }
+    },
+    "slash-core": {
+      "hash": "49a6058f6346c5697239d0b2d28ef605f398886d99c5420685d7261c2224fac4",
+      "modules": {
+        "./crates/core/Cargo.toml": "63b1f9632221148db0b9f5a874c165e122603ae531721ed33d770d32166919e0",
+        "./crates/core/src/command.rs": "333a4f7d418e95248c2a824135b04e0501482cbed9ab91923b619ba28126507a",
+        "./crates/core/src/crux_agent.rs": "f9a607c195cf03e740c27c8c852271ea7934baa8406235b50e5ab559137cd634",
+        "./crates/core/src/env.rs": "a20b7bb1822021aa7524f21edbef2b5644c2ddc748da2e2f8749de42454e2845",
+        "./crates/core/src/executor.rs": "07b83f25ddc6700e2d11dda74497bd374f926991cbc5d3b36995cbe2a082553a",
+        "./crates/core/src/lib.rs": "2e49a318ca9ba6d21ee19b244c989d9038cc1e09cbeb096d42a231820bfd8496",
+        "./crates/core/src/plan.rs": "f30bb394779c57c58a6d629d49315dae196a84bde1a21e6f41d1861aebcc14e1",
+        "./crates/core/tests/crux_agent_integration.rs": "cfb2f124d90f55cf26eabf46269047d1a386b6962378ad924abf9a44a2f9b949",
+        "./crates/core/tests/crux_replay_integration.rs": "8c382e8011088f1cf30c8a1fe85e533c643aca80e31a268df9d9e5e6eb8a6e67",
+        "./crates/core/tests/crux_run_integration.rs": "6a99f3dedd5afde7cd735d2a1e632d4dc5eabff89c5b4052e275200cc534a9bc"
+      }
+    },
+    "slash-lang": {
+      "hash": "372bb429d9c6a4f94b931e95e76ebf92d2c129f6dd3113ec3f3e7e2d138a4597",
+      "modules": {
+        "./crates/lang/Cargo.toml": "ff1315efef11a9d3ee80bdfcd22d5f2c36ac9c67f72a41cc12ea947d955681ba",
+        "./crates/lang/examples/parse_basic.rs": "eaaa97e7763e830060d0b730e479ee1123687ecc87b966d53f73dd92c643a36b",
+        "./crates/lang/examples/parse_builder.rs": "1ac1d1f8ba0f4320fd6c97de298b2b7e28510546f17ce4ecb46e34b76655f04e",
+        "./crates/lang/examples/parse_pipeline.rs": "7c6c5a69a5ef6e41e52fe8cb239e5095fdaab7b72d27986b55fc4debf13ed814",
+        "./crates/lang/src/lib.rs": "f8f66738af5c094c9ec72cc8b72e011a69d17a7a4f92496d34619961276dc967",
+        "./crates/lang/src/parser/ast.rs": "3fa716501427af9f474561415a1a356ba67ab9546cfd535e7e110d1a93dae99d",
+        "./crates/lang/src/parser/chain.rs": "43687f7890f9cdf8ca5168df04afb51ab74b0d385551fc1b3a1025f00f13e449",
+        "./crates/lang/src/parser/errors.rs": "2a02d37c8844798e394d523c613137468a899d9327183055c17e68824bc9dc78",
+        "./crates/lang/src/parser/lexer.rs": "8fc6fe03fe6695673ffe2703d101ba598a858752004213dbad137ba581fe30b0",
+        "./crates/lang/src/parser/mod.rs": "2a4cddc875973c326f89958a39bcbd8263999011f2812a92a1d26882c4180334",
+        "./crates/lang/src/parser/normalize.rs": "bd9638451bc30e5b2f70c362780900073f505e55c2dffaf2d757f1a7133c6779",
+        "./crates/lang/src/parser/priority.rs": "59ff5e28bdb6910e88c53f1b52a82ee5173959ac2a7db540572f711e1b986a3f",
+        "./crates/lang/src/parser/segment.rs": "73d175732ea0c9f0b8eb6b1d204d1a051dce91d0fac479dfd72e83db6ef416de",
+        "./crates/lang/src/parser/suffixes.rs": "8121397d6f0f46dff1053e7034f806be700f0c9f9130674abf8f64f32cd357a2",
+        "./crates/lang/tests/ast_types.rs": "fb65805fdc46997a4abb15c6cb2272860e8ee74ae570828b02c9d98d6411e465",
+        "./crates/lang/tests/chain.rs": "dd143a9c30f67b817a100463f5cd7fc91cb62f8d90f80d86a59ff810f4e3a68e",
+        "./crates/lang/tests/lexer.rs": "e416e733602a750611376b5b0d7ad270fb0d81d67e892fdf775bd7cf17ff1884",
+        "./crates/lang/tests/normalize.rs": "a91cb4d0f637b4e973388fc6828f7fb2c218fe492fde198e37769c307c40f01c",
+        "./crates/lang/tests/optional.rs": "a8953830da0a57e749fabfad4ef43eb0a67761359bdef881033b39223502733c",
+        "./crates/lang/tests/parser_errors.rs": "e3c05050604a1d8679b3f210b04291d1533f2517809d84dc3bd7e70fa090dea3",
+        "./crates/lang/tests/parser_full.rs": "ba57007493996476af0cc5915ca4b007a6ebe7c5b78c714531936e205b54f1c4",
+        "./crates/lang/tests/parser_smoke.rs": "b843d517accef0681c983db19c38c5c401a88cade26981f83148389faac5cae2",
+        "./crates/lang/tests/priority.rs": "0d2ba45385db3327850b13c7bba81815561efd1a7c88f6dc268b03b450a5fe14",
+        "./crates/lang/tests/segment.rs": "0db00ee7f26b28a1e577bb924e1a5aba500ad5db3aa43e7c8b54afc568e3be31",
+        "./crates/lang/tests/urgency.rs": "089c01ddbeeeef6b43f4a53e5e4977e345fbdb0b7b096482fd95e9b04e1a776f",
+        "./crates/lang/tests/verbosity.rs": "aa40293df1b0a625a62dd9c5b89e98f38b228026b14a7725a669a534eb150581"
+      }
+    },
+    "slash-lib": {
+      "hash": "e0c44b8c19512fe40cca0deea1f88f601d7e5ee6115f7d5f5cd9112f55143846",
+      "modules": {
+        "./crates/lib/Cargo.toml": "53e3fd258eb17206179deca52fc34714f97ad604c17a14060e2b42fd535def40",
+        "./crates/lib/examples/basic_pipeline.rs": "869568560911e39939d273844f7b53aba9a34edb308f9e3855b78e902459d470",
+        "./crates/lib/examples/custom_command.rs": "4ef83aeeab206d152bcd1f238f3fc115de61ae0b88a793a2db234c364a87425f",
+        "./crates/lib/examples/env_resolution.rs": "b93ba26fb810e194942d863994d4f45eded6d9ebe623aa672daeb514bba218d6",
+        "./crates/lib/examples/execution_plan.rs": "aec0ae61209b8c43a5469d67353d2c8bb399764d48312c66b03998e2da9eeda2",
+        "./crates/lib/examples/output_sink.rs": "ef9880271447611e14cfab840be59c28d17f53556dd80a41f3204299d4223426",
+        "./crates/lib/src/builtins/echo.rs": "d48bf753ee98d445336d5342c69e187cd36b34e94d4e7e871cb9852422ab09f8",
+        "./crates/lib/src/builtins/exec.rs": "24dd897524c38759e6760dad78eeb293da674dba87b9c91dbeb9bfd68169a9a4",
+        "./crates/lib/src/builtins/find.rs": "30bd29dd29182d0daab060d6ceb32840821bd9c5920a5bb0c7d23ba45f1baf70",
+        "./crates/lib/src/builtins/mod.rs": "8398dd44e34ff51adb1d0fdb792d6e1b467ab516572291bb671a8fc234c506b5",
+        "./crates/lib/src/builtins/obfsck.rs": "b88976c52dc6f4e8f287c84e9fc088eeaf812aaaec15ede162144f54f3289419",
+        "./crates/lib/src/builtins/read.rs": "0768d144e310de8cfb97174444a4f54053672fc40fdc675ba84f776a03841a46",
+        "./crates/lib/src/builtins/write.rs": "78af299a85f8dad24575103c01f29e60445e6f76420641e77bde8cdc87d1e1a3",
+        "./crates/lib/src/lib.rs": "7ccaf46c2708522c34c1e237dda0521dec40a0b6420ec49ee8a28bda481a9e8e",
+        "./crates/lib/src/registry.rs": "d1b704cc6750684da15f51fe516b7618505dbd260c314d29672c542a79dace1c",
+        "./crates/lib/tests/executor_semantics.rs": "bc01d9cab8e145f6177637f24ada64491889d5e7297bb136ecbda1426de11111"
+      }
+    },
+    "slash-testing": {
+      "hash": "5f1fc2434b698d14d434227acbbccc026799f7335dbe5426439ae245b472ee1a",
+      "modules": {
+        "./crates/testing/Cargo.toml": "cfbba2cfa4f48b11ec85ed61bb1c9599a60eb2644bcbac0eec78e0252a0df18b",
+        "./crates/testing/src/lib.rs": "a5d3c5530a08f0319e46ab8c922ac564ca3fe845439768e99e6a38a78b6c7888",
+        "./crates/testing/tests/proptest_parser.rs": "5465fc2c6f79dda5531f99ce952fc31d8bcfc26ae08c453ee25caee8f26d63e8"
+      }
+    },
+    "xtask": {
+      "hash": "b04eb8bf2478358cf05917c0b0249a116719b73193f4d674b1500b9ac7e8b79d",
+      "modules": {
+        "./xtask/Cargo.toml": "a61ae0ca542b5a32de96c8005e4429e890bc6eed0648a9039d5e867aaa646b76",
+        "./xtask/src/main.rs": "a605cf2803f907c0d5c5920cdeaba7669591f84825c18dc2f3ef15d20419b96e"
+      }
+    }
+  }
+}

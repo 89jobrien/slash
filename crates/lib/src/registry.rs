@@ -71,6 +71,13 @@ impl<A: ArgResolver> CommandRegistry<A> {
     pub fn register(&mut self, cmd: Box<dyn SlashCommand>) {
         self.commands.insert(cmd.name().to_string(), cmd);
     }
+
+    /// Iterate over registered commands in unspecified order.
+    pub fn iter(&self) -> impl Iterator<Item = &dyn SlashCommand> {
+        self.commands.values().map(Box::as_ref)
+    }
+
+    // TODO(config-driven-commands): load external command definitions and method schemas from config.
 }
 
 impl<A: ArgResolver> CommandRunner for CommandRegistry<A> {
@@ -126,11 +133,28 @@ impl<A: ArgResolver> CommandRunner for CommandRegistry<A> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::command::MethodDef;
     use crate::executor::{Execute, Executor};
     use slash_lang::parser::parse;
 
     fn registry() -> CommandRegistry {
         CommandRegistry::new(SlenvLoader::empty())
+    }
+
+    #[test]
+    fn registry_lists_builtin_commands() {
+        let reg = registry();
+        let mut commands: Vec<_> = reg.iter().collect();
+        commands.sort_unstable_by_key(|command| command.name());
+
+        let names: Vec<_> = commands.iter().map(|command| command.name()).collect();
+        assert_eq!(names, ["echo", "exec", "find", "obfsck", "read", "write"]);
+
+        let echo = commands
+            .iter()
+            .find(|command| command.name() == "echo")
+            .unwrap();
+        assert_eq!(echo.methods(), [MethodDef::with_value("text")]);
     }
 
     #[test]
@@ -279,5 +303,63 @@ mod tests {
             }
             _ => panic!("expected bytes"),
         }
+    }
+
+    #[test]
+    fn echo_passes_through_piped_bytes() {
+        let ex = Executor::new(registry());
+        let result = ex.execute(&parse("/echo(data) | /echo").unwrap()).unwrap();
+
+        assert!(matches!(result, Some(PipeValue::Bytes(bytes)) if bytes == b"data\n"));
+    }
+
+    #[test]
+    fn write_append_preserves_existing_content() {
+        let path = std::env::temp_dir().join(format!("slash-append-{}.txt", std::process::id()));
+        let path = path.display().to_string();
+        let ex = Executor::new(registry());
+
+        ex.execute(&parse(&format!("/echo(first) | /write({path})")).unwrap())
+            .unwrap();
+        ex.execute(&parse(&format!("/echo(second) | /write({path}).append")).unwrap())
+            .unwrap();
+
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "first\nsecond\n");
+        std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn exec_receives_piped_stdin() {
+        let ex = Executor::new(registry());
+        let result = ex
+            .execute(&parse("/echo(piped) | /exec(cat)").unwrap())
+            .unwrap();
+
+        assert!(matches!(result, Some(PipeValue::Bytes(bytes)) if bytes == b"piped\n"));
+    }
+
+    #[cfg(feature = "obfsck")]
+    #[test]
+    fn obfsck_accepts_primary_and_piped_input() {
+        let ex = Executor::new(registry());
+
+        let primary = ex.execute(&parse("/obfsck(plain text)").unwrap()).unwrap();
+        assert!(matches!(primary, Some(PipeValue::Bytes(bytes)) if bytes == b"plain text"));
+
+        let piped = ex
+            .execute(&parse("/echo(plain text) | /obfsck.level(paranoid)").unwrap())
+            .unwrap();
+        assert!(matches!(piped, Some(PipeValue::Bytes(bytes)) if !bytes.is_empty()));
+    }
+
+    #[cfg(feature = "obfsck")]
+    #[test]
+    fn obfsck_rejects_unknown_level() {
+        let ex = Executor::new(registry());
+        let result = ex.execute(&parse("/obfsck(text).level(unknown)").unwrap());
+
+        assert!(
+            matches!(result, Err(ExecutionError::Runner(message)) if message.contains("unknown level"))
+        );
     }
 }

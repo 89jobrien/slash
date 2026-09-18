@@ -53,3 +53,6 @@ downstream applications see a controlled surface.
 Both registry constructors install all builtins enabled at compile time. `CommandRegistry::new`
 wraps a `SlenvLoader`; `CommandRegistry::with_resolver` accepts any `ArgResolver`. Before dispatch,
 the registry resolves primary and builder arguments and validates each builder method name.
+
+`CommandRegistry::iter` exposes registered handlers in unspecified order. Callers such as the CLI
+sort by command name when stable presentation matters.

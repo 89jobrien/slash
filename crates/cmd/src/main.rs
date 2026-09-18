@@ -14,15 +14,25 @@ fn main() {
     // Check for --redact flag or SLASH_REDACT env var.
     let redact = args.iter().any(|a| a == "--redact")
         || std::env::var("SLASH_REDACT").is_ok_and(|v| v == "1" || v == "true");
+    let list = args.iter().any(|a| a == "--list");
+    let ast_json = args.iter().any(|a| a == "--ast-json");
+
+    if list {
+        let registry = CommandRegistry::new(SlenvLoader::new(&PathBuf::from(".")));
+        print_commands(&registry);
+        return;
+    }
 
     let cmd_args: Vec<&str> = args[1..]
         .iter()
-        .filter(|a| *a != "--redact")
+        .filter(|a| *a != "--redact" && *a != "--list" && *a != "--ast-json")
         .map(|s| s.as_str())
         .collect();
 
     if cmd_args.is_empty() {
         eprintln!("usage: slash [--redact] <command-string>");
+        eprintln!("       slash --list");
+        eprintln!("       slash --ast-json <command-string>");
         eprintln!("  e.g. slash '/read(Cargo.toml) | /echo'");
         eprintln!("  env: SLASH_REDACT=1 for auto-redaction");
         std::process::exit(1);
@@ -37,6 +47,20 @@ fn main() {
             std::process::exit(1);
         }
     };
+
+    if ast_json {
+        match serde_json::to_vec_pretty(&program) {
+            Ok(mut json) => {
+                json.push(b'\n');
+                output(&json, false);
+            }
+            Err(error) => {
+                eprintln!("serialization error: {error}");
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
 
     let env = SlenvLoader::new(&PathBuf::from("."));
     let registry = CommandRegistry::new(env);
@@ -58,6 +82,32 @@ fn main() {
         Err(ExecutionError::Redirect(msg)) => {
             eprintln!("redirect error: {msg}");
             std::process::exit(1);
+        }
+    }
+}
+
+fn print_commands(registry: &CommandRegistry) {
+    let mut commands: Vec<_> = registry.iter().collect();
+    commands.sort_unstable_by(|left, right| left.name().cmp(right.name()));
+
+    for command in commands {
+        let methods = command
+            .methods()
+            .iter()
+            .map(|method| {
+                if method.takes_value {
+                    format!(".{}(value)", method.name)
+                } else {
+                    format!(".{}", method.name)
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(" ");
+
+        if methods.is_empty() {
+            println!("/{}", command.name());
+        } else {
+            println!("/{} {methods}", command.name());
         }
     }
 }

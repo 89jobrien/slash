@@ -30,8 +30,9 @@ filesystem-backed `FsOutputSink`; `Executor::with_sink` accepts an alternative.
 3. `dotenvx get`
 4. Process environment
 
-Unknown keys remain as `$KEY`. A braced reference parsed into command segments is normalized from
-`${KEY}` to `$KEY` when unresolved.
+`SlenvLoader::resolve` preserves the original unresolved spelling, including braces.
+`resolve_segments`, which the registry uses for command arguments, renders an unresolved segment
+as `$KEY`; an unresolved `${KEY}` argument therefore reaches a command as `$KEY`.
 
 ## Public Types
 

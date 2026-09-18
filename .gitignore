@@ -12,3 +12,6 @@ target/
 .ctx/.initialized
 # handoff-end
 .kgx/
+dupehound-card.svg
+dupehound-card.png
+docs/dist/

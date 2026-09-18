@@ -1,6 +1,6 @@
 [book]
-title = "slash"
-authors = []
+title = "Slash"
+authors = ["Joseph O'Brien"]
 language = "en"
 src = "src"
 
@@ -8,6 +8,6 @@ src = "src"
 build-dir = "dist"
 
 [output.html]
-git-repository-url = ""
+git-repository-url = "https://github.com/89jobrien/slash"
 default-theme = "rust"
 preferred-dark-theme = "ayu"

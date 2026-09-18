@@ -23,6 +23,8 @@ pub enum PipeValue {
     Context(Context),
 }
 
+// TODO(optional-context-output): return Context when an optional chain has no terminal command.
+
 /// The output of running a single command via [`CommandRunner`].
 pub struct CommandOutput {
     /// The command's stdout, if any.
@@ -127,6 +129,8 @@ pub trait Execute {
     fn execute(&self, program: &Program) -> Result<Option<PipeValue>, ExecutionError>;
 }
 
+// TODO(streaming-runtime): add incremental execution events and cooperative cancellation.
+
 // ============================================================================
 // ORCHESTRATION ENGINE
 // ============================================================================
@@ -151,6 +155,9 @@ pub struct Executor<R: CommandRunner, S: OutputSink = FsOutputSink> {
     runner: R,
     pub(crate) sink: S,
 }
+
+// TODO(metadata-policy): add a policy port for priority, urgency, verbosity, optionality, and test IDs.
+// TODO(capability-sandbox): scope filesystem, environment, and subprocess access for agent execution.
 
 impl<R: CommandRunner> Executor<R, FsOutputSink> {
     /// Create an executor with real filesystem redirect support.

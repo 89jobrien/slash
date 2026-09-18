@@ -1,129 +1,90 @@
 project: slash
 id: slash
-updated: 2026-07-07
-items: []
+updated: 2026-09-18
+items:
+- id: uncommitted-work
+  name: uncommitted-work
+  priority: P1
+  status: open
+  title: Uncommitted changes (32 files)
+  description: |-
+    Working tree has uncommitted changes:
+    .ctx/HANDOFF.slash.slash.yaml
+    .ctx/memory-banking/active-context.md
+    .ctx/memory-banking/product-context.md
+    .ctx/memory-banking/progress.md
+    .ctx/memory-banking/project-brief.md
+    .ctx/memory-banking/system-patterns.md
+    .ctx/memory-banking/tech-context.md
+    .gitignore
+    AGENTS.md
+    CLAUDE.md
+    Cargo.lock
+    Cargo.toml
+    README.md
+    crates/core/Cargo.toml
+    crates/core/src/crux_agent.rs
+    crates/core/src/lib.rs
+    crates/core/src/plan.rs
+    crates/core/tests/crux_agent_integration.rs
+    crates/core/tests/crux_replay_integration.rs
+    crates/core/tests/crux_run_integration.rs
+    crates/lib/examples/execution_plan.rs
+    docs/plans/2026-07-03-crux-integration-plan.md
+    docs/pre-crux-trace-lang/01-setup.md
+    docs/pre-crux-trace-lang/02-core-types.md
+    docs/pre-crux-trace-lang/03-branching-delegation.md
+    docs/pre-crux-trace-lang/04-task-registry.md
+    docs/pre-crux-trace-lang/06-project-planner-executor.md
+    docs/pre-crux-trace-lang/07-vs-existing-patterns.md
+    docs/src/SUMMARY.md
+    .taskit-cache/
+    crates/core/tests/architecture.rs
+    docs/designs/
+  files:
+  - .ctx/HANDOFF.slash.slash.yaml
+  - .ctx/memory-banking/active-context.md
+  - .ctx/memory-banking/product-context.md
+  - .ctx/memory-banking/progress.md
+  - .ctx/memory-banking/project-brief.md
+  - .ctx/memory-banking/system-patterns.md
+  - .ctx/memory-banking/tech-context.md
+  - .gitignore
+  - AGENTS.md
+  - CLAUDE.md
+  - Cargo.lock
+  - Cargo.toml
+  - README.md
+  - crates/core/Cargo.toml
+  - crates/core/src/crux_agent.rs
+  - crates/core/src/lib.rs
+  - crates/core/src/plan.rs
+  - crates/core/tests/crux_agent_integration.rs
+  - crates/core/tests/crux_replay_integration.rs
+  - crates/core/tests/crux_run_integration.rs
+  - crates/lib/examples/execution_plan.rs
+  - docs/plans/2026-07-03-crux-integration-plan.md
+  - docs/pre-crux-trace-lang/01-setup.md
+  - docs/pre-crux-trace-lang/02-core-types.md
+  - docs/pre-crux-trace-lang/03-branching-delegation.md
+  - docs/pre-crux-trace-lang/04-task-registry.md
+  - docs/pre-crux-trace-lang/06-project-planner-executor.md
+  - docs/pre-crux-trace-lang/07-vs-existing-patterns.md
+  - docs/src/SUMMARY.md
+  - .taskit-cache/
+  - crates/core/tests/architecture.rs
+  - docs/designs/
 log:
-- date: 2026-07-08
-  summary: 'Fuzz CI job added with 30s smoke-runs for fuzz_lex and fuzz_segment; nightly fuzzing commands documented.'
+- date: '20260918.035356'
+  summary: done=4 running=0 pending=0 blocked=0
   commits:
-  - !Object
-    sha: 832a71d
-    branch: main
-  - !Object
-    sha: 228a97f
-    branch: main
-  session: 18
-- date: null
-  summary: 'Session 17: cargo-rail-ci workflow added and debugged to green (YAML parse fix, tempfile awk, scope_json key, push-range planner); serde/serde_json hoisted to workspace deps via cargo rail unify; 5 runnable examples added; gm-introspect clean; 171 tests passing.'
-  commits:
-  - !Object
-    sha: 265543c
-    branch: main
-  - !Object
-    sha: 31b0df3
-    branch: main
-  - !Object
-    sha: 667a4f7
-    branch: main
-  - !Object
-    sha: 2f312cb
-    branch: main
-  - !Object
-    sha: 4400ae9
-    branch: main
-  - !Object
-    sha: d9be1e3
-    branch: main
-  - !Object
-    sha: 04b2491
-    branch: main
-  - !Object
-    sha: '2820004'
-    branch: main
-  - !Object
-    sha: afa67a8
-    branch: main
-  - !Object
-    sha: a20603c
-    branch: main
-  - !Object
-    sha: d1a4af3
-    branch: main
-  - !Object
-    sha: fac5d8e
-    branch: main
-  session: 17
-- date: null
-  summary: 'Session 16: CI green end-to-end; SOLID refactor — ArgResolver + OutputSink ports extracted (DIP/SRP); CI fixed (crux path→git, taskit v0.7, tool installs); 5 stale todos closed in doob; memory bank updated; 171 tests passing.'
-  commits:
-  - !Object
-    sha: a3e4ab1
-    branch: main
-  - !Object
-    sha: 94e4a62
-    branch: main
-  - !Object
-    sha: 37106d2
-    branch: main
-  - !Object
-    sha: 709de4e
-    branch: main
-  - !Object
-    sha: 501815a
-    branch: main
-  - !Object
-    sha: 0df721d
-    branch: main
-  - !Object
-    sha: 8016feb
-    branch: main
-  - !Object
-    sha: e198dee
-    branch: main
-  - !Object
-    sha: 1cfb2e5
-    branch: main
-  - !Object
-    sha: ffd15ea
-    branch: main
-  session: 16
-- date: null
-  summary: 'Crux integration Tasks 1-4 — slash_plan agent (parse+compile_plan, #[crux::agent], fully replayable), slash_run orchestrator (parse+compile_plan+execute, manual CruxCtx, generic over CommandRunner), serde derives on all AST types, 17 new integration tests covering trace step ordering, error stage identification, snapshot capture, and replay cache correctness; 169 tests passing.'
-  commits: []
-  session: 15
-- date: null
-  summary: Brainstormed and implemented structural variable expansion — Segment type, Token::VarRef/Interpolated, Vec<Segment> in AST, resolve_segments() in SlenvLoader; 142 tests pass, zero clippy warnings; e2bea8c on main.
-  commits: []
-  session: 14
-- date: null
-  summary: 'Tackled GH issues #37-#40 via parallel worktree agents; merged all 4 branches; 133 tests pass, zero clippy warnings; pushed main to 66b627e.'
-  commits: []
-  session: 13
-- date: null
-  summary: rustqual improvement loop — score 44.1% → 96.5% in 6 iterations; deduped executor/env/command across core/lib, extracted constants, removed unwrap, added CommandOutput helpers, suppressed structural IOSP; 133 tests passing.
-  commits: []
-  session: 12
-- date: null
-  summary: Closed SCL-014/015/016/018/019 — SlashCommand trait validation, slashcrux ExecutionContext integration, obfsck feature gate, README/CLAUDE.md update, slash-core wired.
-  commits: []
-  session: 11
-- date: null
-  summary: proptest_parser updated to ExecutionContext API; slashcrux bumped to 0.1.2 with to_json() support; slash-lib compile errors resolved.
-  commits: []
-  session: 10
-- date: null
-  summary: handup sweep — migrated to HANDOFF.slash.slash.yaml. Items unchanged; noted plan_error_recovery fix path in SCL-019 description.
-  commits: []
-  session: 9
-- date: null
-  summary: Identified failing plan_error_recovery test. Root cause documented. SCL-017 closed (slash-core wired). rust-version 1.85 set workspace-wide.
-  commits: []
-  session: 8
-- date: null
-  summary: Redesigned as AI agent tool orchestration language. SlashCommand trait, CommandRegistry, /obfsck builtin, lazy .slenv loading, 126 tests passing.
-  commits: []
-  session: 7
-notes: |
-  No open items. Both CI workflows (CI + cargo-rail-ci) green on GitHub Actions.
-  cargo-rail unify applied — serde/serde_json at workspace level, rust-version 1.88.0.
-  Five examples live in crates/lib/examples/. Next: crates.io publish or new feature work.
+  - 1994b315dab5d80a268fe294851a1b318ec3299a
+  - 228a97fcc50094fb42d0aae99c48ad5435a1a95a
+  - 832a71db77d321c60f7f772089b4ca869750ad58
+  - 7fdb3e663340ce0a35dcd99bca6868621988bdfd
+  - 0595d317728db71f13c2639df4c7b1033b579aa0
+  - 85df77489e0831e25a9c78a184182d7233db8796
+  - 265543c530989424f4c4415b8687dd133ce91d40
+  - 31b0df30ac65cad3e7d96589b6f1948fdb1965b6
+  - 667a4f74446467b7a80bf06ef55e7de1c6caa72a
+  - 2f312cb58a948eafd3d87decfb8a339e1c68a136

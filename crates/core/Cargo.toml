@@ -11,20 +11,7 @@ categories = ["parsing"]
 rust-version.workspace = true
 
 [dependencies]
-crux = { workspace = true }
-crux-runtime = { git = "https://github.com/89jobrien/crux.git", tag = "v0.3.1", package = "crux-runtime" }
 dotenvy = "0.15"
-serde = { workspace = true } #unified
 serde_json = { workspace = true } #unified
 slash-lang = { workspace = true }
 slashcrux = "0.1.2"
-tokio = { workspace = true }
-
-[package.metadata.cargo-machete]
-# crux-runtime is expanded by the #[crux::agent] proc-macro; not referenced directly
-ignored = ["crux-runtime"]
-
-[dev-dependencies]
-slash-lang = { workspace = true }
-slash-testing = { workspace = true }
-tokio = { workspace = true, features = ["rt", "rt-multi-thread", "macros"] }

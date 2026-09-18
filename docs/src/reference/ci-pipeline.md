@@ -32,8 +32,12 @@ requests targeting `main`. Its primary job:
 4. currently invokes the legacy `cargo xtask ci --fail-fast` form. Installed taskit versions use
    `cargo xtask check ci --fail-fast`; the workflow requires a separate CI correction.
 
-A separate nightly job installs cargo-fuzz, builds both fuzz targets, and smoke-runs `fuzz_lex`
-and `fuzz_segment` for 30 seconds each.
+The workflow also runs these independent gates:
+
+- `coverage` runs `cargo llvm-cov nextest -p slash-lib --fail-under-lines 80`.
+- `msrv` checks every workspace target with the declared Rust 1.88 toolchain.
+- `fuzz` uses nightly Rust and smoke-runs `fuzz_lex`, `fuzz_segment`, and `fuzz_parse` for 30
+  seconds each.
 
 ## Targeted CI Workflow
 
@@ -53,4 +57,6 @@ cargo fmt --all -- --check
 cargo clippy --all-targets -- -D warnings
 cargo nextest run
 cargo build --all-targets
+cargo llvm-cov nextest -p slash-lib --fail-under-lines 80
+cargo +1.88.0 check --workspace --all-targets --locked
 ```

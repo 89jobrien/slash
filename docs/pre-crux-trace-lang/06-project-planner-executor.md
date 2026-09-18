@@ -110,7 +110,7 @@ pub struct Report {
 }
 ```
 
-Notice: `ExecStatus` is *your* enum. The registry persists it without caring
+Notice: `ExecStatus` is _your_ enum. The registry persists it without caring
 what the variants are. The `#[default]` attribute is used by
 `TaskRegistry::submit` to initialize a new task.
 
@@ -170,7 +170,7 @@ What's new vs. chapters 01-05:
 - **Three different branching primitives in 30 lines.** Plain `t.step` for
   the draft, `delegate` with a call-site hook for the critic, and
   `route_on_confidence` for the revise/keep decision. Each one corresponds
-  to a different *kind* of choice — and the trace records each one with a
+  to a different _kind_ of choice — and the trace records each one with a
   different `StepKind`.
 - **`validate_dag` is a `t.step`**, not a free function. That's deliberate:
   if someone hands us a cyclic plan, we want the trace to record "validation
@@ -333,7 +333,7 @@ always enough, and they're easier to reason about.
 ### `futures::future::join_all` instead of `Trace::join_all`
 
 This is a subtle one. We're using raw `join_all` here because the
-per-subtask futures are *not* `#[trace::agent]` functions — they're helper
+per-subtask futures are _not_ `#[trace::agent]` functions — they're helper
 functions that return `Result<_, TraceErr>`. If we wanted each subtask to
 get its own sub-trace attached to the parent, we'd convert `run_one_subtask`
 into a `#[trace::agent]` and use `Trace::join_all(...)` instead. Both work;
@@ -431,13 +431,13 @@ async fn main() -> anyhow::Result<()> {
 If you want to push the tutorial further, try one of these. Each uses a
 different set of `trace::` features.
 
-| # | Exercise | Which features |
-|---|----------|----------------|
-| 1 | Add an `on_budget_exceeded` hook that downgrades `PolishedReport` to `TemplateReport` when tokens run low | Lifecycle hooks + delegation |
-| 2 | Add a `speculate` call in the decomposer that runs three draft models and picks the best | Speculation + rejected branches |
-| 3 | Implement `skills::review` as a human-in-the-loop task that leaves the task in `AwaitingApproval` until marked done via a CLI command | Status machines + registry |
-| 4 | Add a `--replay` flag to the CLI that loads a saved task and re-runs it, asserting the trace is identical | Replay + input hashes |
-| 5 | Switch from waves to continuous scheduling, building a `reg.ready_to_run::<ExecStatus>()` query on top of the registry | Registry internals |
+| #   | Exercise                                                                                                                              | Which features                  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| 1   | Add an `on_budget_exceeded` hook that downgrades `PolishedReport` to `TemplateReport` when tokens run low                             | Lifecycle hooks + delegation    |
+| 2   | Add a `speculate` call in the decomposer that runs three draft models and picks the best                                              | Speculation + rejected branches |
+| 3   | Implement `skills::review` as a human-in-the-loop task that leaves the task in `AwaitingApproval` until marked done via a CLI command | Status machines + registry      |
+| 4   | Add a `--replay` flag to the CLI that loads a saved task and re-runs it, asserting the trace is identical                             | Replay + input hashes           |
+| 5   | Switch from waves to continuous scheduling, building a `reg.ready_to_run::<ExecStatus>()` query on top of the registry                | Registry internals              |
 
 ## The payoff
 
@@ -454,17 +454,17 @@ goal.
 
 ## Check your understanding
 
-- **Why run waves instead of continuous scheduling?** *Cleaner traces,
-  checkpoint alignment, obvious concurrency.*
-- **What happens if you crash mid-wave?** *On resume, `enqueue_subtasks`
+- **Why run waves instead of continuous scheduling?** _Cleaner traces,
+  checkpoint alignment, obvious concurrency._
+- **What happens if you crash mid-wave?** _On resume, `enqueue_subtasks`
   and `plan_waves` are replayed from cache; previous completed waves are
-  replayed from cache; the crashed wave re-runs.*
+  replayed from cache; the crashed wave re-runs._
 - **How does the Decomposer use three different branching primitives?**
-  *`t.step` for the draft, `delegate` + hook for the critic,
-  `route_on_confidence` for revise-or-keep.*
-- **Why isn't `run_one_subtask` a `#[trace::agent]`?** *It's a helper, and
+  _`t.step` for the draft, `delegate` + hook for the critic,
+  `route_on_confidence` for revise-or-keep._
+- **Why isn't `run_one_subtask` a `#[trace::agent]`?** _It's a helper, and
   we wanted raw `join_all`. You could absolutely convert it and use
-  `Trace::join_all` for richer sub-traces.*
+  `Trace::join_all` for richer sub-traces._
 
 Chapter **07** is the comparison against existing agentic patterns — the
 one you originally asked for.
