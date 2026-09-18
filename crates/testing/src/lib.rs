@@ -18,7 +18,7 @@ const CI_SHRINK: u32 = 512;
 
 /// Named test profiles. Select via `PROPTEST_PROFILE` env var.
 ///
-/// ```
+/// ```text
 /// PROPTEST_PROFILE=thorough cargo nextest run
 /// PROPTEST_PROFILE=ci       cargo nextest run
 /// PROPTEST_PROFILE=quick    cargo nextest run
@@ -73,6 +73,15 @@ impl Profile {
 /// Build a `ProptestConfig` for the current `PROPTEST_PROFILE`.
 ///
 /// `PROPTEST_CASES` still overrides the case count (proptest's own env var).
+///
+/// # Examples
+///
+/// ```
+/// use proptest::test_runner::Config;
+///
+/// let config: Config = slash_testing::config();
+/// assert!(config.cases > 0);
+/// ```
 pub fn config() -> ProptestConfig {
     let profile = Profile::from_env();
 

@@ -16,6 +16,28 @@ use crate::executor::{CommandOutput, CommandRunner, ExecutionError, PipeValue};
 ///
 /// Implements [`CommandRunner`] so it plugs directly into the existing
 /// [`Executor`](crate::executor::Executor) orchestration engine.
+///
+/// # Examples
+///
+/// ```
+/// use slash_lib::env::SlenvLoader;
+/// use slash_lib::executor::{Execute, Executor, PipeValue};
+/// use slash_lib::parser::parse;
+/// use slash_lib::registry::CommandRegistry;
+///
+/// fn main() -> Result<(), slash_lib::parser::errors::ParseError> {
+///     let registry = CommandRegistry::new(SlenvLoader::empty());
+///     let executor = Executor::new(registry);
+///     let program = parse("/echo(hello)")?;
+///
+///     let output = executor.execute(&program);
+///     assert!(matches!(
+///         output,
+///         Ok(Some(PipeValue::Bytes(bytes))) if bytes.as_slice() == b"hello\n"
+///     ));
+///     Ok(())
+/// }
+/// ```
 pub struct CommandRegistry<A: ArgResolver = SlenvArgResolver> {
     commands: HashMap<String, Box<dyn SlashCommand>>,
     resolver: A,

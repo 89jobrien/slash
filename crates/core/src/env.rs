@@ -12,6 +12,15 @@ use std::path::{Path, PathBuf};
 /// 4. Process environment (fallback)
 ///
 /// When a resolved value looks like a secret, a warning is emitted to stderr.
+///
+/// # Examples
+///
+/// ```
+/// use slash_core::env::SlenvLoader;
+///
+/// let loader = SlenvLoader::from_content("NAME=Slash\n");
+/// assert_eq!(loader.resolve("Hello, $NAME!"), "Hello, Slash!");
+/// ```
 // qual:allow(srp) reason: "three OnceCell fields are cohesive lazy-init for one resolution pipeline"
 pub struct SlenvLoader {
     dir: Option<PathBuf>,

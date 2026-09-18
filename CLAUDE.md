@@ -16,20 +16,21 @@ cargo fmt --all -- --check                       # format check
 
 An AI agent tool orchestration language. Commands are embedded in config
 (e.g., `settings.json`) and evaluated by a Rust hook orchestration module.
-The workspace provides parsing, execution, and planning layers.
+The workspace provides parsing and execution layers.
 
 ### Workspace Crates
 
 | Crate           | Role                                                             |
 | --------------- | ---------------------------------------------------------------- |
 | `slash-lang`    | Lexer, parser, AST                                               |
-| `slash-lib`     | Executor, `SlashCommand` trait, `CommandRegistry`, 6 builtins    |
-| `slash-core`    | Orchestration layer: `ExecutionPlan`, `program_to_plan` compiler |
+| `slash-lib`     | Executor facade, `SlashCommand`, registry, 5-6 builtins          |
+| `slash-core`    | Command ports, environment resolution, execution engine        |
 | `slash-cmd`     | CLI binary                                                       |
 | `slash-testing` | Proptest strategies and harness                                  |
+| `xtask`         | Edition-2024 shim that delegates `cargo xtask` to `taskit`       |
 
-**Shared vocabulary:** `slashcrux` crate provides `ExecutionContext`, `Priority`,
-`Urgency`, `StepStatus` shared between slash and crux.
+**Optional context:** `slashcrux` provides the `ExecutionContext` used to
+accumulate optional command outputs.
 
 ### Builtins
 
@@ -47,13 +48,13 @@ Build without it: `cargo build -p slash-lib --no-default-features`.
 
 ### Key design constraints:
 
-- Tokenization is ASCII whitespace only — no quoting, no escaping.
+- Tokenization uses ASCII whitespace outside balanced parentheses — no quoting or escaping.
   Variable references (`$KEY`, `${KEY}`) are recognized structurally at
   lex time but not resolved until execution.
-- Priority is inferred from the **shape** of the raw command token
+- Priority is inferred from the **shape** of the extracted command name
   (casing/separators), not declared explicitly.
-- Urgency (`!`/`!!`/`!!!`) is a trailing suffix token, not a prefix.
-- Digits are only allowed in the `/test` command family (`/test3`,
+- Urgency (`!`/`!!`/`!!!`) is a trailing command suffix, not a prefix.
+- Digits in command names are only allowed in the `/test` family (`/test3`,
   `/Test-3`).
 
 ## Priority Inference Rules (FR-008)
@@ -66,8 +67,9 @@ Build without it: `cargo build -p slash-lib --no-default-features`.
 | `kebab-case` / plain lowercase | Low      |
 | `snake_case`                   | Lowest   |
 
-Priority is inferred from the **original raw token** before normalization. Normalization (lowercasing, stripping
-separators) is only used for command identity/lookup.
+Priority is inferred from the command name after suffixes and builder arguments are removed but
+before normalization. Normalization (lowercasing and stripping separators) is only used for
+command identity and lookup.
 
 ## AST Shape
 
@@ -87,8 +89,7 @@ them. Redirection (`>`, `>>`) is stored on the final command in a pipeline only.
 - A command token must be separated from the previous command by `|` or `|&` — two slash-commands in sequence
   without an operator is a parse error.
 - Redirection (`>`, `>>`) closes the pipeline: no further commands are allowed except after `&&`/`||`.
-- Urgency prefix (`!`, `!!`, `!!!`) must appear immediately before the first command in a pipeline; placing it
-  before the second command in a pipeline is invalid.
+- Urgency markers must be attached to the end of a command token. Standalone or leading markers are invalid.
 
 ## Optional Commands and Pipe Context
 
@@ -116,10 +117,3 @@ A non-optional command in the middle of a pipe receives raw `Bytes`
 2. `.env`
 3. Encrypted `.env` via `dotenvx get`
 4. Process environment (fallback)
-
-## Execution Plan (slash-core)
-
-`program_to_plan()` compiles a `Program` AST into a flat `ExecutionPlan`
-(Vec of `ExecutionStep`). Step types: `Sequential`, `ErrorRecovery`,
-`Pipe`, `PipeErr`, `ContextAccumulation`. Used by crux-core for
-deterministic orchestration.

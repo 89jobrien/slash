@@ -2,7 +2,6 @@
 title = "slash"
 authors = []
 language = "en"
-multilingual = false
 src = "src"
 
 [build]

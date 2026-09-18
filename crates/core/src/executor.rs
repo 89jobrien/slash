@@ -140,7 +140,7 @@ pub trait Execute {
 ///
 /// # Semantics
 ///
-/// - `&&` / `||` — connect pipelines; the gate is the previous pipeline's success.
+/// - `&&` / `||` — gate the next pipeline on success and forward the previous output when it runs.
 /// - `|` — pipe stdout of one command into the next.
 /// - `|&` — pipe stdout + stderr of one command into the next.
 /// - `?` suffix — marks a command as optional; optional commands in sequence
@@ -217,9 +217,8 @@ impl<R: CommandRunner, S: OutputSink> Execute for Executor<R, S> {
 
 /// Execute one pipeline, returning its final output and success flag.
 ///
-/// `initial_input` is passed to the first command (used when the caller wants
-/// to seed the pipeline — currently always `None` in practice, since `&&`/`||`
-/// do not pipe output between pipelines).
+/// `initial_input` is passed to the first command. The executor uses it to forward
+/// output across a conditional `&&` or `||` boundary when the next pipeline runs.
 fn run_pipeline<R: CommandRunner, S: OutputSink>(
     runner: &R,
     sink: &S,
