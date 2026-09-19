@@ -148,7 +148,11 @@ mod tests {
         commands.sort_unstable_by_key(|command| command.name());
 
         let names: Vec<_> = commands.iter().map(|command| command.name()).collect();
-        assert_eq!(names, ["echo", "exec", "find", "obfsck", "read", "write"]);
+        let mut expected = vec!["echo", "exec", "find", "read", "write"];
+        #[cfg(feature = "obfsck")]
+        expected.push("obfsck");
+        expected.sort_unstable();
+        assert_eq!(names, expected);
 
         let echo = commands
             .iter()
