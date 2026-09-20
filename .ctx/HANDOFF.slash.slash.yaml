@@ -1,80 +1,41 @@
 project: slash
 id: slash
-updated: 2026-09-18
+updated: 2026-09-20
 items:
 - id: uncommitted-work
   name: uncommitted-work
   priority: P1
   status: open
-  title: Uncommitted changes (32 files)
+  title: Uncommitted changes (6 files)
   description: |-
     Working tree has uncommitted changes:
-    .ctx/HANDOFF.slash.slash.yaml
-    .ctx/memory-banking/active-context.md
-    .ctx/memory-banking/product-context.md
-    .ctx/memory-banking/progress.md
-    .ctx/memory-banking/project-brief.md
-    .ctx/memory-banking/system-patterns.md
-    .ctx/memory-banking/tech-context.md
-    .gitignore
-    AGENTS.md
-    CLAUDE.md
-    Cargo.lock
-    Cargo.toml
-    README.md
-    crates/core/Cargo.toml
-    crates/core/src/crux_agent.rs
-    crates/core/src/lib.rs
-    crates/core/src/plan.rs
-    crates/core/tests/crux_agent_integration.rs
-    crates/core/tests/crux_replay_integration.rs
-    crates/core/tests/crux_run_integration.rs
-    crates/lib/examples/execution_plan.rs
-    docs/plans/2026-07-03-crux-integration-plan.md
-    docs/pre-crux-trace-lang/01-setup.md
-    docs/pre-crux-trace-lang/02-core-types.md
-    docs/pre-crux-trace-lang/03-branching-delegation.md
-    docs/pre-crux-trace-lang/04-task-registry.md
-    docs/pre-crux-trace-lang/06-project-planner-executor.md
-    docs/pre-crux-trace-lang/07-vs-existing-patterns.md
-    docs/src/SUMMARY.md
-    .taskit-cache/
-    crates/core/tests/architecture.rs
-    docs/designs/
+    crates/cmd/README.md
+    crates/core/README.md
+    crates/lang/README.md
+    crates/lib/README.md
+    crates/testing/README.md
+    xtask/README.md
   files:
-  - .ctx/HANDOFF.slash.slash.yaml
-  - .ctx/memory-banking/active-context.md
-  - .ctx/memory-banking/product-context.md
-  - .ctx/memory-banking/progress.md
-  - .ctx/memory-banking/project-brief.md
-  - .ctx/memory-banking/system-patterns.md
-  - .ctx/memory-banking/tech-context.md
-  - .gitignore
-  - AGENTS.md
-  - CLAUDE.md
-  - Cargo.lock
-  - Cargo.toml
-  - README.md
-  - crates/core/Cargo.toml
-  - crates/core/src/crux_agent.rs
-  - crates/core/src/lib.rs
-  - crates/core/src/plan.rs
-  - crates/core/tests/crux_agent_integration.rs
-  - crates/core/tests/crux_replay_integration.rs
-  - crates/core/tests/crux_run_integration.rs
-  - crates/lib/examples/execution_plan.rs
-  - docs/plans/2026-07-03-crux-integration-plan.md
-  - docs/pre-crux-trace-lang/01-setup.md
-  - docs/pre-crux-trace-lang/02-core-types.md
-  - docs/pre-crux-trace-lang/03-branching-delegation.md
-  - docs/pre-crux-trace-lang/04-task-registry.md
-  - docs/pre-crux-trace-lang/06-project-planner-executor.md
-  - docs/pre-crux-trace-lang/07-vs-existing-patterns.md
-  - docs/src/SUMMARY.md
-  - .taskit-cache/
-  - crates/core/tests/architecture.rs
-  - docs/designs/
+  - crates/cmd/README.md
+  - crates/core/README.md
+  - crates/lang/README.md
+  - crates/lib/README.md
+  - crates/testing/README.md
+  - xtask/README.md
 log:
+- date: '20260920.090808'
+  summary: done=11 running=0 pending=0 blocked=0
+  commits:
+  - f411c5683827b87272b5111539c09342aa542674
+  - 21457e002eed09fc65c474ddd1b3f3f3a5bfce55
+  - 5b3d13f17a6713b9a66862e756cb3165f90ed6e2
+  - 68e68295274834ebc5719f4ae7aa2cebcace8b07
+  - 1994b315dab5d80a268fe294851a1b318ec3299a
+  - 228a97fcc50094fb42d0aae99c48ad5435a1a95a
+  - 832a71db77d321c60f7f772089b4ca869750ad58
+  - 7fdb3e663340ce0a35dcd99bca6868621988bdfd
+  - 0595d317728db71f13c2639df4c7b1033b579aa0
+  - 85df77489e0831e25a9c78a184182d7233db8796
 - date: '20260918.035356'
   summary: done=4 running=0 pending=0 blocked=0
   commits:
