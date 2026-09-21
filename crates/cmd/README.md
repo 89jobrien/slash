@@ -23,11 +23,11 @@ slash --list
 slash --ast-json <command-string>
 ```
 
-| Option | Behavior |
-| --- | --- |
-| `--list` | Print registered commands and accepted builder methods, sorted by name |
-| `--ast-json` | Print the parsed AST as pretty JSON without executing it |
-| `--redact` | Redact final execution output with obfsck's standard level |
+| Option       | Behavior                                                               |
+| ------------ | ---------------------------------------------------------------------- |
+| `--list`     | Print registered commands and accepted builder methods, sorted by name |
+| `--ast-json` | Print the parsed AST as pretty JSON without executing it               |
+| `--redact`   | Redact final execution output with obfsck's standard level             |
 
 `SLASH_REDACT=1` and `SLASH_REDACT=true` also enable final-output redaction. AST JSON is not
 redacted because it is returned before command execution and output processing. When `--list` is

@@ -230,3 +230,11 @@ All three must pass. The CI pipeline enforces the same gates.
 - **`crates/lib/src/lib.rs`** — facade exports
 - **`crates/lib/src/registry.rs`** — `CommandRegistry`
 - **`docs/specs/000-slash-command-language/spec.md`** — formal spec
+
+# OPAVS
+
+This repo uses the opavs (Orient-Plan-Act-Verify-Ship) phase discipline.
+
+- Task graph: `.ctx/opavs/tasks.yaml` (managed via `opavs tasks`)
+- Memory bank: `.ctx/opavs/memory-bank/` (`active-context.md`, `progress.md`)
+- Current phase: `.ctx/opavs/phase` (managed via `opavs phase`, not committed)
