@@ -1,28 +1,21 @@
 project: slash
 id: slash
-updated: 2026-09-20
-items:
-- id: uncommitted-work
-  name: uncommitted-work
-  priority: P1
-  status: open
-  title: Uncommitted changes (6 files)
-  description: |-
-    Working tree has uncommitted changes:
-    crates/cmd/README.md
-    crates/core/README.md
-    crates/lang/README.md
-    crates/lib/README.md
-    crates/testing/README.md
-    xtask/README.md
-  files:
-  - crates/cmd/README.md
-  - crates/core/README.md
-  - crates/lang/README.md
-  - crates/lib/README.md
-  - crates/testing/README.md
-  - xtask/README.md
+updated: 2026-09-21
+items: []
 log:
+- date: '20260921.125311'
+  summary: done=11 running=0 pending=0 blocked=0
+  commits:
+  - 55bd1a53b053f4a12cac9a7d8e4d506090796aae
+  - ea44849ff7b82f84ce48a92f122569d87058c884
+  - f411c5683827b87272b5111539c09342aa542674
+  - 21457e002eed09fc65c474ddd1b3f3f3a5bfce55
+  - 5b3d13f17a6713b9a66862e756cb3165f90ed6e2
+  - 68e68295274834ebc5719f4ae7aa2cebcace8b07
+  - 1994b315dab5d80a268fe294851a1b318ec3299a
+  - 228a97fcc50094fb42d0aae99c48ad5435a1a95a
+  - 832a71db77d321c60f7f772089b4ca869750ad58
+  - 7fdb3e663340ce0a35dcd99bca6868621988bdfd
 - date: '20260920.090808'
   summary: done=11 running=0 pending=0 blocked=0
   commits:
