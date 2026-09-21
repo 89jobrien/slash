@@ -1,4 +1,4 @@
-# Release v0.1.0
+# Release v0.1.0 — 2026-09-21
 
 ## What's New
 
@@ -21,7 +21,7 @@
 - Property tests, fuzz targets, coverage enforcement, and Rust 1.88 compatibility checks improve
   confidence across supported command forms.
 - The documentation now includes installation, language syntax, execution semantics, built-in
-  commands, custom commands, testing, and runnable examples.
+  commands, custom commands, testing, runnable examples, and package-level contributor guides.
 
 ## Breaking Changes
 

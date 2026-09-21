@@ -1,3 +1,5 @@
+//! Provides `/read` file-content output.
+
 use slash_lang::parser::ast::Arg;
 
 use crate::command::{MethodDef, SlashCommand};

@@ -1,3 +1,5 @@
+//! Provides feature-gated `/obfsck` redaction for inline or piped text.
+
 use obfsck_lib::{obfuscate_text, ObfuscationLevel};
 use slash_lang::parser::ast::Arg;
 

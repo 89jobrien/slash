@@ -1,3 +1,5 @@
+//! End-to-end tests for the `slash` command-line interface.
+
 use std::process::Command;
 
 fn slash() -> Command {

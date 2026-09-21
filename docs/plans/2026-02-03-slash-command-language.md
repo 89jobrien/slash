@@ -12,7 +12,7 @@ status: done
 
 **Tech Stack:** Rust (std), unit tests via `cargo test`.
 
-### Task 1: Project scaffolding and test harness
+## Task 1: Project scaffolding and test harness
 
 **Files:**
 

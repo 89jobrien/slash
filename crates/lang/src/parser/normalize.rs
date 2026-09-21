@@ -1,3 +1,6 @@
+//! Canonicalizes command names and extracts numeric IDs from the `/test` family.
+
+/// Removes `/`, `_`, `-`, and `.` and lowercases ASCII capitals to form the lookup key.
 pub fn normalize_name(raw: &str) -> String {
     let s = raw.trim_start_matches('/');
     let mut out = String::new();
@@ -14,6 +17,7 @@ pub fn normalize_name(raw: &str) -> String {
     out
 }
 
+/// Parses the decimal suffix of a case-insensitive `test` command after optional separators.
 pub fn parse_test_id(raw: &str) -> Option<u32> {
     const TEST_PREFIX_LEN: usize = "test".len();
     let s = raw.trim_start_matches('/');

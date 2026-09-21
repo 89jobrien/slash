@@ -1,3 +1,5 @@
+//! Splits interpolated values into literal text and variable-reference segments.
+
 use crate::parser::errors::ParseError;
 
 /// A fragment of an interpolated string.
@@ -15,6 +17,9 @@ pub enum Segment {
 /// Overhead bytes for a braced variable reference: `${` prefix + `}` suffix.
 const BRACE_OVERHEAD: usize = 3;
 
+/// Splits input into literal and `$KEY`/`${KEY}` segments.
+///
+/// Returns an error for an unclosed braced reference.
 pub fn segment(input: &str) -> Result<Vec<Segment>, ParseError> {
     let mut segments: Vec<Segment> = Vec::new();
     let bytes = input.as_bytes();

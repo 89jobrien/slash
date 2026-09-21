@@ -46,7 +46,7 @@ accumulate optional command outputs.
 The `obfsck` builtin is behind a cargo feature flag (`default = ["obfsck"]`).
 Build without it: `cargo build -p slash-lib --no-default-features`.
 
-### Key design constraints:
+### Key design constraints
 
 - Tokenization uses ASCII whitespace outside balanced parentheses — no quoting or escaping.
   Variable references (`$KEY`, `${KEY}`) are recognized structurally at

@@ -1,3 +1,5 @@
+//! Tests variable segmentation edge cases and argument value reconstruction.
+
 use slash_lang::parser::ast::Arg;
 use slash_lang::parser::segment::{segment, Segment};
 

@@ -1,3 +1,5 @@
+//! Tests that `slash-core` preserves its parser-and-executor dependency boundary.
+
 fn declares_dependency(manifest: &str, dependency: &str) -> bool {
     manifest.lines().map(str::trim).any(|line| {
         line.split_once('=')

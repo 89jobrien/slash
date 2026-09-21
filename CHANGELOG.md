@@ -3,14 +3,7 @@
 This repository has no prior release tag, so the initial changelog covers the full
 Git history through `HEAD`.
 
-## Unreleased
-
-### Tests
-
-- Cover CLI mode precedence and ensure AST JSON bypasses output redaction.
-- Keep command discovery assertions valid with and without the `obfsck` feature.
-
-## 0.1.0 — 2026-09-19
+## 0.1.0 — 2026-09-21
 
 ## Features
 
@@ -102,6 +95,8 @@ Git history through `HEAD`.
 
 ### docs
 
+- finalize handoff and normalize reference tables (`4d940b2`)
+- add crate guides and refresh handoff (`ea44849`)
 - synchronize guides with current behavior (`68e6829`)
 - clarify nightly fuzzing commands (`228a97f`)
 - align optional context wording (`7fdb3e6`)
@@ -141,6 +136,7 @@ Git history through `HEAD`.
 
 ### test
 
+- harden command discovery and inspection coverage (`f411c56`)
 - verify parser and executor (`c0350d6`)
 
 ### test(core)
@@ -153,6 +149,7 @@ Git history through `HEAD`.
 
 ### chore
 
+- initialize OPAVS phase workflow (`55bd1a5`)
 - cargo rail unify — hoist serde, serde_json to workspace deps; rust-version 1.88.0 (`04b2491`)
 - update taskit-protocol.lock for ArgResolver + OutputSink surfaces (`afa67a8`)
 - add CI workflow, xtask, docs, and config; fix ChainParts exhaustive init (`ffd15ea`)

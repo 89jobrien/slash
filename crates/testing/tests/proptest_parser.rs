@@ -1,3 +1,5 @@
+//! Property tests for tokenization, segmentation, parsing, suffixes, and AST structure.
+
 use proptest::prelude::*;
 use slash_lang::parser::ast::{Priority, Urgency};
 use slash_lang::parser::errors::ParseError;

@@ -1,3 +1,5 @@
+//! Parses Slash source into command pipelines and conditional program chains.
+
 use crate::parser::ast::{Command, Op, Pipeline, Program, Redirection};
 use crate::parser::chain::parse_builder_chain;
 use crate::parser::errors::ParseError;

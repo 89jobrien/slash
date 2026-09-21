@@ -1,3 +1,10 @@
+//! Shared property-test configuration for the Slash workspace.
+//!
+//! [`config`] selects deterministic case and shrink limits from
+//! `PROPTEST_PROFILE`, while preserving proptest's `PROPTEST_CASES` override.
+//! Local runs persist minimized failures beside the test source; the `ci` profile
+//! disables persistence to avoid writing regression artifacts in hosted runs.
+
 use proptest::test_runner::{Config as ProptestConfig, FileFailurePersistence};
 
 // ---------------------------------------------------------------------------

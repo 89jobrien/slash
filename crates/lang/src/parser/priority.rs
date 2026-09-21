@@ -1,5 +1,9 @@
+//! Infers command priority from casing and separator conventions.
+
 use crate::parser::ast::Priority;
 
+/// Maps all-caps, TitleCase, camelCase, kebab/lowercase, and snake_case names to
+/// `Max`, `High`, `Medium`, `Low`, and `Lowest`, respectively.
 pub fn infer_priority(raw: &str) -> Priority {
     let s = raw.trim_start_matches('/');
     if s.is_empty() {

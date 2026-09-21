@@ -1,3 +1,5 @@
+//! Dispatches parsed commands to registered handlers after resolving arguments.
+
 use std::collections::HashMap;
 
 use slash_lang::parser::ast::Command;

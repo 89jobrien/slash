@@ -1,3 +1,10 @@
+//! Command-line frontend for the Slash parser and executor.
+//!
+//! The binary executes a Slash program supplied as command-line text. `--list`
+//! reports registered commands and builder methods, `--ast-json` prints the parsed
+//! program without executing it, and `--redact` filters final execution output
+//! through the standard `obfsck` policy.
+
 use std::io::Write as _;
 use std::path::PathBuf;
 

@@ -1,3 +1,5 @@
+//! Provides `/find` path matching and optional content search.
+
 use std::path::PathBuf;
 
 use slash_lang::parser::ast::Arg;

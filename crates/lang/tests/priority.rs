@@ -1,3 +1,5 @@
+//! Tests priority inference from command-name casing and separators.
+
 use slash_lang::parser::ast::Priority;
 use slash_lang::parser::priority::infer_priority;
 
