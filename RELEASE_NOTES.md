@@ -1,3 +1,24 @@
+# Release v0.2.0 — 2026-11-08
+
+## What's New
+
+- `slash --version` (and `-V`) prints the CLI version instead of sending `--version`
+  to the parser. `slash --list` and `slash --ast-json` continue to work as before.
+
+## Improvements
+
+- Full rustdoc coverage on parser and core traits (`# Errors` / `# Examples`),
+  per-crate guides, and TODO markers for config-host, structured diagnostics,
+  and resource limits.
+- Removed a 5.2 MB `Example.dmg` artifact accidentally committed in `21457e0`.
+
+## Breaking Changes
+
+None. The published 0.1.0 on crates.io predates the direct parser-to-executor
+architecture already on `main`; 0.2.0 brings crates.io in sync with current code.
+
+---
+
 # Release v0.1.0 — 2026-09-21
 
 ## What's New

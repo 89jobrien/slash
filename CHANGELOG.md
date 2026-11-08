@@ -3,6 +3,28 @@
 This repository has no prior release tag, so the initial changelog covers the full
 Git history through `HEAD`.
 
+## 0.2.0 — 2026-11-08
+
+## Features
+
+- add `--version` flag to the slash CLI (`5177661`)
+
+## Fixes
+
+- specify obfsck version for crates.io publishing (`f428475`)
+
+## Refactoring
+
+- restore direct parser-to-executor architecture already on `main` (published 0.1.0 predates it)
+
+## Other
+
+- docs: complete rustdoc examples, error docs, and TODO sweep (`d76db59`)
+- docs: finalize handoff and normalize reference tables (`4d940b2`)
+- docs: add crate guides and refresh handoff (`ea44849`)
+- chore: checkpoint workspace and Rust documentation (`cf28e8a`)
+- chore: initialize OPAVS phase workflow (`55bd1a5`)
+
 ## 0.1.0 — 2026-09-21
 
 ## Features
