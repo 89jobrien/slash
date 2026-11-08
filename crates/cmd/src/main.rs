@@ -6,17 +6,17 @@
 //! through the standard `obfsck` policy.
 
 use std::io::Write as _;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use obfsck::{obfuscate_text, ObfuscationLevel};
 
+use slash_lib::config::{self, LoadedCommands};
 use slash_lib::env::SlenvLoader;
-use slash_lib::executor::{Execute, ExecutionError, Executor, PipeValue};
+use slash_lib::executor::{Execute, ExecutionError, Executor, PipeValue, WorkflowRunner};
 use slash_lib::parser::parse;
 use slash_lib::registry::CommandRegistry;
 
 fn main() {
-    // TODO(config-host): load named workflows and external command definitions from configuration files.
     // TODO(structured-diagnostics): add machine-readable parse and execution error output.
     let args: Vec<String> = std::env::args().collect();
 
@@ -35,9 +35,18 @@ fn main() {
         || std::env::var("SLASH_REDACT").is_ok_and(|v| v == "1" || v == "true");
     let list = args.iter().any(|a| a == "--list");
     let ast_json = args.iter().any(|a| a == "--ast-json");
+    let config_flag = args
+        .iter()
+        .position(|a| a == "--config")
+        .and_then(|i| args.get(i + 1).cloned());
+
+    let loaded = load_commands_or_exit(config_flag.as_deref());
 
     if list {
-        let registry = CommandRegistry::new(SlenvLoader::new(&PathBuf::from(".")));
+        let mut registry = CommandRegistry::new(SlenvLoader::new(&PathBuf::from(".")));
+        for primitive in loaded.primitives {
+            registry.register(Box::new(primitive));
+        }
         print_commands(&registry);
         return;
     }
@@ -45,16 +54,18 @@ fn main() {
     let cmd_args: Vec<&str> = args[1..]
         .iter()
         .filter(|a| *a != "--redact" && *a != "--list" && *a != "--ast-json")
+        .filter(|a| a.as_str() != config_flag.as_deref().unwrap_or("\0"))
+        .filter(|a| *a != "--config")
         .map(|s| s.as_str())
         .collect();
 
     if cmd_args.is_empty() {
-        eprintln!("usage: slash [--redact] <command-string>");
+        eprintln!("usage: slash [--redact] [--config <path>] <command-string>");
         eprintln!("       slash --list");
         eprintln!("       slash --ast-json <command-string>");
         eprintln!("       slash                 (no args) launch the interactive REPL");
         eprintln!("  e.g. slash '/read(Cargo.toml) | /echo'");
-        eprintln!("  env: SLASH_REDACT=1 for auto-redaction");
+        eprintln!("  env: SLASH_REDACT=1 for auto-redaction, SLASH_CONFIG=<path> for config");
         eprintln!("  in the REPL, type /help for a list of commands");
         std::process::exit(1);
     }
@@ -84,8 +95,12 @@ fn main() {
     }
 
     let env = SlenvLoader::new(&PathBuf::from("."));
-    let registry = CommandRegistry::new(env);
-    let executor = Executor::new(registry);
+    let mut registry = CommandRegistry::new(env);
+    for primitive in loaded.primitives {
+        registry.register(Box::new(primitive));
+    }
+    let workflow_runner = WorkflowRunner::new(registry, loaded.workflows);
+    let executor = Executor::new(workflow_runner);
 
     match executor.execute(&program) {
         Ok(Some(PipeValue::Bytes(b))) => {
@@ -102,6 +117,34 @@ fn main() {
         }
         Err(ExecutionError::Redirect(msg)) => {
             eprintln!("redirect error: {msg}");
+            std::process::exit(1);
+        }
+    }
+}
+
+/// Resolves and loads `--config <path>` / `SLASH_CONFIG`, falling back to discovering
+/// `slash.toml` upward from the current directory. Returns empty `LoadedCommands`
+/// (identical to today's behavior) when no config file is found; exits the process
+/// with an error message when a config file is found but fails to load.
+fn load_commands_or_exit(explicit_config: Option<&str>) -> LoadedCommands {
+    let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    let override_path = explicit_config
+        .map(PathBuf::from)
+        .or_else(|| std::env::var("SLASH_CONFIG").ok().map(PathBuf::from));
+
+    let Some(path) = config::resolve_config_path(&cwd, override_path.as_deref().map(Path::new))
+    else {
+        return LoadedCommands {
+            workflows: std::collections::HashMap::new(),
+            primitives: Vec::new(),
+        };
+    };
+
+    let loaded = config::load_config(&path).and_then(config::build);
+    match loaded {
+        Ok(loaded) => loaded,
+        Err(e) => {
+            eprintln!("config error ({}): {e}", path.display());
             std::process::exit(1);
         }
     }
