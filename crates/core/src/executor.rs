@@ -753,4 +753,36 @@ mod tests {
         let out = runner.run(cmd, None).unwrap();
         assert_eq!(out.stdout, Some(b"hi\n".to_vec()));
     }
+
+    #[test]
+    fn workflow_runner_dispatches_registered_workflow() {
+        let workflow_program = parse("/echo(hi)").unwrap();
+        let mut workflows = std::collections::HashMap::new();
+        workflows.insert("greet".to_string(), workflow_program);
+        let runner = WorkflowRunner::new(EchoRunner, workflows);
+
+        let call_program = parse("/greet").unwrap();
+        let call_cmd = &call_program.pipelines[0].commands[0];
+        let out = runner.run(call_cmd, None).unwrap();
+        assert_eq!(out.stdout, Some(b"hi\n".to_vec()));
+    }
+
+    #[test]
+    fn workflow_runner_propagates_nested_errors() {
+        let workflow_program = parse("/boom").unwrap();
+        let mut workflows = std::collections::HashMap::new();
+        workflows.insert("bad".to_string(), workflow_program);
+        let failing_inner = ScriptedRunner::new(vec![ScriptedResult::Err("kaboom".to_string())]);
+        let runner = WorkflowRunner::new(failing_inner, workflows);
+
+        let call_program = parse("/bad").unwrap();
+        let call_cmd = &call_program.pipelines[0].commands[0];
+        let result = runner.run(call_cmd, None);
+
+        match result {
+            Err(ExecutionError::Runner(msg)) => assert_eq!(msg, "kaboom"),
+            Err(other) => panic!("expected a runner error, got {other:?}"),
+            Ok(_) => panic!("expected an error, got Ok"),
+        }
+    }
 }
