@@ -5,6 +5,7 @@ members = [
     "crates/cmd",
     "crates/testing",
     "crates/core",
+    "crates/repl",
     "xtask"
 ]
 exclude = ["fuzz"]
@@ -19,10 +20,12 @@ edition = "2024"
 
 [workspace.dependencies]
 proptest      = "1"
+reedline      = "0.49.0"
 serde = { version = "^1.0.228", features = ["derive"] } #unified
 serde_json = "^1.0.149" #unified
 slash-core    = { path = "crates/core", version = "0.2.0" }
 slash-lang    = { path = "crates/lang", version = "0.2.0" }
 slash-lib     = { path = "crates/lib", version = "0.2.0" }
+slash-repl    = { path = "crates/repl", version = "0.1.0" }
 slash-testing = { path = "crates/testing", version = "0.2.0" }
 thiserror     = "2"

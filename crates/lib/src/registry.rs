@@ -74,6 +74,11 @@ impl<A: ArgResolver> CommandRegistry<A> {
         self.commands.insert(cmd.name().to_string(), cmd);
     }
 
+    /// Access the registry's argument resolver.
+    pub fn resolver(&self) -> &A {
+        &self.resolver
+    }
+
     /// Iterate over registered commands in unspecified order.
     pub fn iter(&self) -> impl Iterator<Item = &dyn SlashCommand> {
         self.commands.values().map(Box::as_ref)

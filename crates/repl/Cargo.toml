@@ -1,0 +1,17 @@
+[package]
+name = "slash-repl"
+version = "0.1.0"
+edition = "2021"
+description = "Interactive REPL for the slash-command language"
+readme = "../../README.md"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/89jobrien/slash"
+rust-version.workspace = true
+
+[[bin]]
+name = "slash-repl"
+path = "src/main.rs"
+
+[dependencies]
+reedline = { workspace = true }
+slash-lib = { workspace = true }

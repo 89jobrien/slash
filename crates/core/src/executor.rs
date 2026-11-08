@@ -209,6 +209,11 @@ impl<R: CommandRunner, S: OutputSink> Executor<R, S> {
     pub fn into_runner(self) -> R {
         self.runner
     }
+
+    /// Access the underlying command runner.
+    pub fn registry(&self) -> &R {
+        &self.runner
+    }
 }
 
 impl<R: CommandRunner, S: OutputSink> Execute for Executor<R, S> {
