@@ -20,7 +20,7 @@ pub fn run() {
         if trimmed.is_empty() {
             continue;
         }
-        if trimmed == "exit" || trimmed == "quit" {
+        if is_exit_command(trimmed) {
             break;
         }
         if trimmed == "help" || trimmed == "/help" {
@@ -59,12 +59,16 @@ fn read_line(editor: &mut reedline::Reedline) -> Option<String> {
     }
 }
 
+fn is_exit_command(trimmed: &str) -> bool {
+    matches!(trimmed, "exit" | "quit" | "/exit" | "/quit")
+}
+
 fn help_text() -> &'static str {
     "slash REPL\n\
      \n\
      Commands:\n\
      /help              show this message\n\
-     exit, quit         leave the REPL\n\
+     exit, quit (or /exit, /quit)   leave the REPL\n\
      \n\
      Previous output:\n\
      $^                 references the last command's output\n\
@@ -120,6 +124,15 @@ where
 mod tests {
     use super::*;
     use slash_lib::command::NoopArgResolver;
+
+    #[test]
+    fn is_exit_command_accepts_bare_and_slash_forms() {
+        assert!(is_exit_command("exit"));
+        assert!(is_exit_command("quit"));
+        assert!(is_exit_command("/exit"));
+        assert!(is_exit_command("/quit"));
+        assert!(!is_exit_command("/echo"));
+    }
 
     #[test]
     fn help_text_lists_exit_quit_and_prev_output() {
