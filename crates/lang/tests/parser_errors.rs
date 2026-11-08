@@ -112,6 +112,54 @@ fn missing_operator_leading_pipe() {
 }
 
 #[test]
+fn missing_operator_plain_word() {
+    let err = parse("foo").unwrap_err();
+    assert_eq!(
+        err,
+        ParseError::MissingOperator {
+            token: "foo".to_string(),
+            position: 0
+        }
+    );
+}
+
+#[test]
+fn missing_operator_standalone_varref() {
+    let err = parse("$FOO").unwrap_err();
+    assert_eq!(
+        err,
+        ParseError::MissingOperator {
+            token: "$FOO".to_string(),
+            position: 0
+        }
+    );
+}
+
+#[test]
+fn invalid_redirection_no_preceding_command() {
+    let err = parse("> file").unwrap_err();
+    assert_eq!(
+        err,
+        ParseError::InvalidRedirection {
+            token: ">".to_string(),
+            position: 0
+        }
+    );
+}
+
+#[test]
+fn missing_operator_double_pipe() {
+    let err = parse("/a | | /b").unwrap_err();
+    assert_eq!(
+        err,
+        ParseError::MissingOperator {
+            token: "|".to_string(),
+            position: 2
+        }
+    );
+}
+
+#[test]
 fn display_includes_token_and_position() {
     let err = parse("/a ! /b").unwrap_err();
     let msg = err.to_string();

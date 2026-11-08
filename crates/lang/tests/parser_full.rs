@@ -78,6 +78,23 @@ fn builder_args_parsed_correctly() {
 }
 
 #[test]
+fn pipe_err_operator_is_set_on_sending_command() {
+    let prog = parse("/a |& /b").unwrap();
+    let cmds = &prog.pipelines[0].commands;
+    assert_eq!(cmds[0].pipe, Some(Op::PipeErr));
+    assert!(cmds[1].pipe.is_none());
+}
+
+#[test]
+fn redirection_target_from_varref() {
+    let prog = parse("/build > $OUT").unwrap();
+    let cmd = &prog.pipelines[0].commands[0];
+    assert!(
+        matches!(cmd.redirect, Some(slash_lang::parser::ast::Redirection::Truncate(ref f)) if f == "$OUT")
+    );
+}
+
+#[test]
 fn redirection_truncate_and_append() {
     let prog = parse("/build > out.txt").unwrap();
     let cmd = &prog.pipelines[0].commands[0];
