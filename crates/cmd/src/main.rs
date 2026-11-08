@@ -52,8 +52,10 @@ fn main() {
         eprintln!("usage: slash [--redact] <command-string>");
         eprintln!("       slash --list");
         eprintln!("       slash --ast-json <command-string>");
+        eprintln!("       slash                 (no args) launch the interactive REPL");
         eprintln!("  e.g. slash '/read(Cargo.toml) | /echo'");
         eprintln!("  env: SLASH_REDACT=1 for auto-redaction");
+        eprintln!("  in the REPL, type /help for a list of commands");
         std::process::exit(1);
     }
 
