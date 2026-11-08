@@ -100,6 +100,7 @@ impl SlashCommand for Find {
 /// Supports `*` (any segment), `**` (recursive), and `?` (single char).
 /// This is a minimal implementation — no external crate dependency.
 fn glob_walk(pattern: &str) -> Result<Vec<PathBuf>, ExecutionError> {
+    // TODO(find-hardening): add traversal limits, ignore-file support, and binary-safe content search.
     let mut results = Vec::new();
     let parts: Vec<&str> = pattern.split('/').collect();
     walk_recursive(&PathBuf::from("."), &parts, 0, &mut results);

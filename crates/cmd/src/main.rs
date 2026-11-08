@@ -16,6 +16,8 @@ use slash_lib::parser::parse;
 use slash_lib::registry::CommandRegistry;
 
 fn main() {
+    // TODO(config-host): load named workflows and external command definitions from configuration files.
+    // TODO(structured-diagnostics): add machine-readable parse and execution error output.
     let args: Vec<String> = std::env::args().collect();
 
     // Check for --redact flag or SLASH_REDACT env var.

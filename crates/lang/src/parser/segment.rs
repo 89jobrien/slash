@@ -19,7 +19,25 @@ const BRACE_OVERHEAD: usize = 3;
 
 /// Splits input into literal and `$KEY`/`${KEY}` segments.
 ///
-/// Returns an error for an unclosed braced reference.
+/// # Errors
+///
+/// Returns [`ParseError::UnclosedVariable`] when `${` has no closing `}`.
+///
+/// # Examples
+///
+/// ```rust
+/// use slash_lang::parser::segment::{segment, Segment};
+///
+/// let parts = segment("hello $USER")?;
+/// assert_eq!(
+///     parts,
+///     vec![
+///         Segment::Literal("hello ".into()),
+///         Segment::VarRef("USER".into()),
+///     ]
+/// );
+/// # Ok::<(), slash_lang::parser::errors::ParseError>(())
+/// ```
 pub fn segment(input: &str) -> Result<Vec<Segment>, ParseError> {
     let mut segments: Vec<Segment> = Vec::new();
     let bytes = input.as_bytes();

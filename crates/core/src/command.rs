@@ -54,6 +54,11 @@ pub trait SlashCommand: Send + Sync {
     /// - `primary` — the value from `/cmd(value)` syntax, if present.
     /// - `args` — builder-chain methods, already validated against [`methods`](Self::methods).
     /// - `input` — piped data from the previous command, if any.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ExecutionError`] when the command cannot complete. The executor
+    /// treats this as a hard failure and stops the current program.
     fn execute(
         &self,
         primary: Option<&str>,

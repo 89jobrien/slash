@@ -20,14 +20,14 @@ The workspace provides parsing and execution layers.
 
 ### Workspace Crates
 
-| Crate           | Role                                                             |
-| --------------- | ---------------------------------------------------------------- |
-| `slash-lang`    | Lexer, parser, AST                                               |
-| `slash-lib`     | Executor facade, `SlashCommand`, registry, 5-6 builtins          |
-| `slash-core`    | Command ports, environment resolution, execution engine        |
-| `slash-cmd`     | CLI binary                                                       |
-| `slash-testing` | Proptest strategies and harness                                  |
-| `xtask`         | Edition-2024 shim that delegates `cargo xtask` to `taskit`       |
+| Crate           | Role                                                       |
+| --------------- | ---------------------------------------------------------- |
+| `slash-lang`    | Lexer, parser, AST                                         |
+| `slash-lib`     | Executor facade, `SlashCommand`, registry, 5-6 builtins    |
+| `slash-core`    | Command ports, environment resolution, execution engine    |
+| `slash-cmd`     | CLI binary                                                 |
+| `slash-testing` | Proptest strategies and harness                            |
+| `xtask`         | Edition-2024 shim that delegates `cargo xtask` to `taskit` |
 
 **Optional context:** `slashcrux` provides the `ExecutionContext` used to
 accumulate optional command outputs.

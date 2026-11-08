@@ -4,6 +4,17 @@ use crate::parser::ast::Priority;
 
 /// Maps all-caps, TitleCase, camelCase, kebab/lowercase, and snake_case names to
 /// `Max`, `High`, `Medium`, `Low`, and `Lowest`, respectively.
+///
+/// # Examples
+///
+/// ```rust
+/// use slash_lang::parser::ast::Priority;
+/// use slash_lang::parser::priority::infer_priority;
+///
+/// assert_eq!(infer_priority("/DEPLOY"), Priority::Max);
+/// assert_eq!(infer_priority("/Deploy"), Priority::High);
+/// assert_eq!(infer_priority("/deploy_job"), Priority::Lowest);
+/// ```
 pub fn infer_priority(raw: &str) -> Priority {
     let s = raw.trim_start_matches('/');
     if s.is_empty() {
