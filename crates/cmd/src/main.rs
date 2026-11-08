@@ -20,6 +20,11 @@ fn main() {
     // TODO(structured-diagnostics): add machine-readable parse and execution error output.
     let args: Vec<String> = std::env::args().collect();
 
+    if matches!(args.get(1).map(String::as_str), Some("--version" | "-V")) {
+        println!("slash {}", env!("CARGO_PKG_VERSION"));
+        return;
+    }
+
     // Check for --redact flag or SLASH_REDACT env var.
     let redact = args.iter().any(|a| a == "--redact")
         || std::env::var("SLASH_REDACT").is_ok_and(|v| v == "1" || v == "true");
