@@ -35,3 +35,40 @@ impl SlashCommand for Read {
         Ok(CommandOutput::with_stdout(content))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn missing_path_is_an_error() {
+        let read = Read;
+        let result = read.execute(None, &[], None);
+        match result {
+            Err(ExecutionError::Runner(msg)) => assert!(msg.contains("requires a path")),
+            _ => panic!("expected runner error"),
+        }
+    }
+
+    #[test]
+    fn missing_file_reports_runner_error() {
+        let read = Read;
+        let result = read.execute(Some("/no/such/file/at/all.txt"), &[], None);
+        match result {
+            Err(ExecutionError::Runner(msg)) => assert!(msg.contains("/read(")),
+            _ => panic!("expected runner error"),
+        }
+    }
+
+    #[test]
+    fn reads_file_contents_into_stdout() {
+        let read = Read;
+        let path = std::env::temp_dir().join(format!("slash_read_test_{}.txt", std::process::id()));
+        std::fs::write(&path, b"hello world").expect("setup write should succeed");
+        let out = read
+            .execute(Some(path.to_str().expect("utf8 path")), &[], None)
+            .expect("read should succeed");
+        assert_eq!(out.stdout, Some(b"hello world".to_vec()));
+        let _ = std::fs::remove_file(&path);
+    }
+}

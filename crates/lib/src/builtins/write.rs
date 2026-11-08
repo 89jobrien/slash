@@ -88,3 +88,117 @@ fn write_data(
 
     Ok(CommandOutput::ok())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::executor::Context;
+    use std::fs;
+
+    fn temp_path(name: &str) -> std::path::PathBuf {
+        std::env::temp_dir().join(format!("slash_write_test_{}_{}", std::process::id(), name))
+    }
+
+    #[test]
+    fn missing_path_is_an_error() {
+        let write = Write;
+        let input = PipeValue::Bytes(b"data".to_vec());
+        let result = write.execute(None, &[], Some(&input));
+        match result {
+            Err(ExecutionError::Runner(msg)) => assert!(msg.contains("requires a path")),
+            _ => panic!("expected runner error"),
+        }
+    }
+
+    #[test]
+    fn unknown_method_is_an_error() {
+        let write = Write;
+        let bad = Arg {
+            name: "bogus".to_string(),
+            value: None,
+        };
+        let input = PipeValue::Bytes(b"data".to_vec());
+        let result = write.execute(Some("/tmp/whatever"), &[bad], Some(&input));
+        match result {
+            Err(ExecutionError::Runner(msg)) => assert!(msg.contains("unknown method")),
+            _ => panic!("expected runner error"),
+        }
+    }
+
+    #[test]
+    fn no_input_is_an_error() {
+        let write = Write;
+        let result = write.execute(Some("/tmp/whatever"), &[], None);
+        match result {
+            Err(ExecutionError::Runner(msg)) => assert!(msg.contains("no piped input")),
+            _ => panic!("expected runner error"),
+        }
+    }
+
+    #[test]
+    fn overwrites_file_with_bytes_input() {
+        let write = Write;
+        let path = temp_path("overwrite.txt");
+        fs::write(&path, b"old").expect("setup write should succeed");
+        let input = PipeValue::Bytes(b"new".to_vec());
+        write
+            .execute(Some(path.to_str().expect("utf8 path")), &[], Some(&input))
+            .expect("write should succeed");
+        let contents = fs::read_to_string(&path).expect("read back should succeed");
+        assert_eq!(contents, "new");
+        let _ = fs::remove_file(&path);
+    }
+
+    #[test]
+    fn appends_when_append_flag_set() {
+        let write = Write;
+        let path = temp_path("append.txt");
+        let _ = fs::remove_file(&path);
+        fs::write(&path, b"first").expect("setup write should succeed");
+        let append = Arg {
+            name: "append".to_string(),
+            value: None,
+        };
+        let input = PipeValue::Bytes(b"-second".to_vec());
+        write
+            .execute(
+                Some(path.to_str().expect("utf8 path")),
+                &[append],
+                Some(&input),
+            )
+            .expect("write should succeed");
+        let contents = fs::read_to_string(&path).expect("read back should succeed");
+        assert_eq!(contents, "first-second");
+        let _ = fs::remove_file(&path);
+    }
+
+    #[test]
+    fn context_input_writes_serialized_json() {
+        let write = Write;
+        let path = temp_path("context.txt");
+        let mut ctx = Context::new();
+        ctx.set("key", "value".into());
+        let input = PipeValue::Context(ctx);
+        write
+            .execute(Some(path.to_str().expect("utf8 path")), &[], Some(&input))
+            .expect("write should succeed");
+        let contents = fs::read_to_string(&path).expect("read back should succeed");
+        assert!(contents.contains("\"key\":\"value\""));
+        let _ = fs::remove_file(&path);
+    }
+
+    #[test]
+    fn io_error_is_reported_for_unwritable_path() {
+        let write = Write;
+        let input = PipeValue::Bytes(b"data".to_vec());
+        let result = write.execute(
+            Some("/no/such/directory/at/all/file.txt"),
+            &[],
+            Some(&input),
+        );
+        match result {
+            Err(ExecutionError::Runner(msg)) => assert!(msg.contains("/write(")),
+            _ => panic!("expected runner error"),
+        }
+    }
+}

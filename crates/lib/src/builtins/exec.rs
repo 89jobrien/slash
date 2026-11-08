@@ -129,3 +129,101 @@ impl SlashCommand for Exec {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::executor::Context;
+
+    #[test]
+    fn missing_command_is_an_error() {
+        let exec = Exec;
+        let result = exec.execute(None, &[], None);
+        match result {
+            Err(ExecutionError::Runner(msg)) => assert!(msg.contains("requires a command")),
+            _ => panic!("expected runner error"),
+        }
+    }
+
+    #[test]
+    fn unknown_method_is_an_error() {
+        let exec = Exec;
+        let bad = Arg {
+            name: "bogus".to_string(),
+            value: None,
+        };
+        let result = exec.execute(Some("true"), &[bad], None);
+        match result {
+            Err(ExecutionError::Runner(msg)) => assert!(msg.contains("unknown method")),
+            _ => panic!("expected runner error"),
+        }
+    }
+
+    #[test]
+    fn successful_command_captures_stdout() {
+        let exec = Exec;
+        let out = exec
+            .execute(Some("echo hello"), &[], None)
+            .expect("exec should succeed");
+        assert!(out.success);
+        let stdout = String::from_utf8(out.stdout.expect("expected stdout")).expect("utf8");
+        assert_eq!(stdout.trim(), "hello");
+    }
+
+    #[test]
+    fn nonzero_exit_reports_failure() {
+        let exec = Exec;
+        let out = exec
+            .execute(Some("exit 1"), &[], None)
+            .expect("exec should not hard-fail");
+        assert!(!out.success);
+    }
+
+    #[test]
+    fn captures_stderr_output() {
+        let exec = Exec;
+        let out = exec
+            .execute(Some("echo oops 1>&2"), &[], None)
+            .expect("exec should succeed");
+        let stderr = String::from_utf8(out.stderr.expect("expected stderr")).expect("utf8");
+        assert_eq!(stderr.trim(), "oops");
+    }
+
+    #[test]
+    fn verbose_flag_is_accepted_and_still_forwards_stderr() {
+        let exec = Exec;
+        let verbose = Arg {
+            name: "verbose".to_string(),
+            value: None,
+        };
+        let out = exec
+            .execute(Some("echo loud 1>&2"), &[verbose], None)
+            .expect("exec should succeed");
+        let stderr = String::from_utf8(out.stderr.expect("expected stderr")).expect("utf8");
+        assert_eq!(stderr.trim(), "loud");
+    }
+
+    #[test]
+    fn piped_bytes_input_is_forwarded_to_stdin() {
+        let exec = Exec;
+        let input = PipeValue::Bytes(b"piped-data".to_vec());
+        let out = exec
+            .execute(Some("cat"), &[], Some(&input))
+            .expect("exec should succeed");
+        let stdout = String::from_utf8(out.stdout.expect("expected stdout")).expect("utf8");
+        assert_eq!(stdout, "piped-data");
+    }
+
+    #[test]
+    fn context_input_is_serialized_to_stdin_as_json() {
+        let exec = Exec;
+        let mut ctx = Context::new();
+        ctx.set("key", "value".into());
+        let input = PipeValue::Context(ctx);
+        let out = exec
+            .execute(Some("cat"), &[], Some(&input))
+            .expect("exec should succeed");
+        let stdout = String::from_utf8(out.stdout.expect("expected stdout")).expect("utf8");
+        assert!(stdout.contains("\"key\":\"value\""));
+    }
+}

@@ -178,3 +178,110 @@ fn glob_match_inner(p: &[char], pi: usize, n: &[char], ni: usize) -> bool {
         ni < n.len() && p[pi] == n[ni] && glob_match_inner(p, pi + 1, n, ni + 1)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use slash_lang::parser::ast::Arg;
+    use slash_lang::parser::segment::Segment;
+
+    fn content_arg(value: &str) -> Arg {
+        Arg {
+            name: "content".to_string(),
+            value: Some(vec![Segment::Literal(value.to_string())]),
+        }
+    }
+
+    #[test]
+    fn missing_pattern_is_an_error() {
+        let find = Find;
+        let result = find.execute(None, &[], None);
+        match result {
+            Err(ExecutionError::Runner(msg)) => assert!(msg.contains("requires a pattern")),
+            _ => panic!("expected runner error"),
+        }
+    }
+
+    #[test]
+    fn unknown_method_is_an_error() {
+        let find = Find;
+        let bad = Arg {
+            name: "bogus".to_string(),
+            value: None,
+        };
+        let result = find.execute(Some("Cargo.toml"), &[bad], None);
+        match result {
+            Err(ExecutionError::Runner(msg)) => assert!(msg.contains("unknown method")),
+            _ => panic!("expected runner error"),
+        }
+    }
+
+    #[test]
+    fn lists_matching_paths_without_content_filter() {
+        let find = Find;
+        let out = find
+            .execute(Some("Cargo.toml"), &[], None)
+            .expect("find should succeed");
+        let stdout = String::from_utf8(out.stdout.expect("expected stdout")).expect("utf8");
+        assert!(stdout.contains("Cargo.toml"));
+    }
+
+    #[test]
+    fn no_matches_returns_empty_ok_output() {
+        let find = Find;
+        let out = find
+            .execute(Some("definitely-not-a-real-file-xyz.rs"), &[], None)
+            .expect("find should succeed");
+        assert!(out.stdout.is_none());
+        assert!(out.success);
+    }
+
+    #[test]
+    fn content_filter_finds_matching_lines() {
+        let find = Find;
+        let out = find
+            .execute(Some("Cargo.toml"), &[content_arg("workspace")], None)
+            .expect("find should succeed");
+        let stdout = String::from_utf8(out.stdout.expect("expected stdout")).expect("utf8");
+        assert!(stdout.contains("Cargo.toml"));
+        assert!(stdout.contains("workspace"));
+    }
+
+    #[test]
+    fn content_filter_with_no_matches_returns_empty_ok() {
+        let find = Find;
+        let out = find
+            .execute(
+                Some("Cargo.toml"),
+                &[content_arg("definitely-absent-needle-xyz")],
+                None,
+            )
+            .expect("find should succeed");
+        assert!(out.stdout.is_none());
+        assert!(out.success);
+    }
+
+    #[test]
+    fn recursive_glob_matches_nested_files() {
+        let paths = glob_walk("src/**/*.rs").expect("glob_walk should succeed");
+        assert!(!paths.is_empty());
+    }
+
+    #[test]
+    fn glob_matches_question_mark_wildcard() {
+        assert!(glob_matches("Carg?.toml", "Cargo.toml"));
+        assert!(!glob_matches("Carg?.toml", "Cargo2.toml"));
+    }
+
+    #[test]
+    fn glob_matches_star_wildcard() {
+        assert!(glob_matches("*.toml", "Cargo.toml"));
+        assert!(!glob_matches("*.toml", "Cargo.rs"));
+    }
+
+    #[test]
+    fn glob_matches_rejects_mismatched_length() {
+        assert!(!glob_matches("abc", "ab"));
+        assert!(!glob_matches("ab", "abc"));
+    }
+}
