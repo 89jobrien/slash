@@ -20,6 +20,11 @@ fn main() {
     // TODO(structured-diagnostics): add machine-readable parse and execution error output.
     let args: Vec<String> = std::env::args().collect();
 
+    if args.len() <= 1 {
+        slash_repl::run();
+        return;
+    }
+
     if matches!(args.get(1).map(String::as_str), Some("--version" | "-V")) {
         println!("slash {}", env!("CARGO_PKG_VERSION"));
         return;

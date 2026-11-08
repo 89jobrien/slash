@@ -18,3 +18,4 @@ path = "src/main.rs"
 obfsck = { version = "0.1.0", git = "https://github.com/89jobrien/obfsck" }
 serde_json = { workspace = true }
 slash-lib = { workspace = true } #unified
+slash-repl = { workspace = true }
