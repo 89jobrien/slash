@@ -33,7 +33,7 @@ jobs:
         run: cargo install --git https://github.com/89jobrien/taskit.git taskit
 
       - name: Run CI pipeline
-        run: cargo xtask ci --fail-fast
+        run: cargo xtask check ci --fail-fast
 
   coverage:
     name: Coverage

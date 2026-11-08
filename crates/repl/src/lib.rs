@@ -27,6 +27,17 @@ pub fn run() {
             print!("{}", help_text());
             continue;
         }
+        if trimmed == "/list" {
+            print!("{}", format_commands(&executor));
+            continue;
+        }
+        if let Some(rest) = trimmed.strip_prefix("/ast ") {
+            match format_ast(rest) {
+                Ok(json) => println!("{json}"),
+                Err(e) => eprintln!("{e}"),
+            }
+            continue;
+        }
         execute_line(trimmed, &executor);
     }
 }
@@ -70,10 +81,47 @@ fn help_text() -> &'static str {
      /help              show this message\n\
      exit, quit (or /exit, /quit)   leave the REPL\n\
      \n\
-     Previous output:\n\
-     $^                 references the last command's output\n\
+     /list              show registered commands and builder methods\n\
+     /ast <program>     print the parsed AST as JSON without executing\n\
      \n\
-     Use /list from the slash-cmd binary (slash --list) to see registered commands.\n"
+     Previous output:\n\
+     $^                 references the last command's output\n"
+}
+
+fn format_commands<A>(executor: &Executor<CommandRegistry<PrevOutputResolver<A>>>) -> String
+where
+    A: slash_lib::command::ArgResolver,
+{
+    let mut commands: Vec<_> = executor.registry().iter().collect();
+    commands.sort_unstable_by(|left, right| left.name().cmp(right.name()));
+
+    let mut out = String::new();
+    for command in commands {
+        let methods = command
+            .methods()
+            .iter()
+            .map(|method| {
+                if method.takes_value {
+                    format!(".{}(value)", method.name)
+                } else {
+                    format!(".{}", method.name)
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(" ");
+
+        if methods.is_empty() {
+            out.push_str(&format!("/{}\n", command.name()));
+        } else {
+            out.push_str(&format!("/{} {methods}\n", command.name()));
+        }
+    }
+    out
+}
+
+fn format_ast(input: &str) -> Result<String, String> {
+    let program = parse(input).map_err(|e| format!("parse error: {e}"))?;
+    serde_json::to_string_pretty(&program).map_err(|e| format!("serialization error: {e}"))
 }
 
 fn execute_line<A>(input: &str, executor: &Executor<CommandRegistry<PrevOutputResolver<A>>>)
@@ -141,6 +189,34 @@ mod tests {
         assert!(text.contains("quit"));
         assert!(text.contains("$^"));
         assert!(text.contains("/help"));
+        assert!(text.contains("/list"));
+        assert!(text.contains("/ast"));
+    }
+
+    #[test]
+    fn format_commands_lists_builtins_sorted_with_methods() {
+        let resolver = PrevOutputResolver::new(NoopArgResolver);
+        let registry = CommandRegistry::with_resolver(resolver);
+        let executor = Executor::new(registry);
+        let listing = format_commands(&executor);
+        assert!(listing.contains("/echo"));
+        assert!(listing.contains("/read"));
+        let echo_line = listing.lines().position(|l| l.starts_with("/echo"));
+        let read_line = listing.lines().position(|l| l.starts_with("/read"));
+        assert!(echo_line < read_line);
+    }
+
+    #[test]
+    fn format_ast_returns_pretty_json_for_valid_program() {
+        let json = format_ast("/echo(hello)").expect("parse should succeed");
+        assert!(json.contains("\"echo\""));
+    }
+
+    #[test]
+    fn format_ast_returns_error_for_invalid_program() {
+        let result = format_ast("/echo(unclosed");
+        assert!(result.is_err());
+        assert!(result.unwrap_err().starts_with("parse error:"));
     }
 
     #[test]

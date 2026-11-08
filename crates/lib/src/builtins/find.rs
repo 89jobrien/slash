@@ -27,9 +27,11 @@ impl TryFrom<&Arg> for FindMethod {
 /// `/find(pattern)` — search for files matching a glob pattern.
 ///
 /// `/find(src/**/*.rs)` — list matching file paths, one per line.
-/// `/find(src).content(TODO)` — search file contents for a string.
+/// `/find(src/**/*.rs).content(needle)` — search matching files' contents for a string.
 ///
-/// Pure Rust directory walking + pattern matching. No subprocess.
+/// Pure Rust directory walking + pattern matching. No subprocess. Content search
+/// is UTF-8 only: files that fail to decode as UTF-8 are silently skipped rather
+/// than matched byte-for-byte.
 pub struct Find;
 
 impl SlashCommand for Find {
@@ -95,22 +97,33 @@ impl SlashCommand for Find {
     }
 }
 
+/// Caps how many directory levels `**` is allowed to descend, so a pattern like
+/// `/find(**/*.rs)` run against a deeply nested or symlink-cyclic tree cannot
+/// recurse unboundedly.
+const MAX_RECURSION_DEPTH: usize = 64;
+
 /// Walk directories matching a glob-like pattern.
 ///
 /// Supports `*` (any segment), `**` (recursive), and `?` (single char).
 /// This is a minimal implementation — no external crate dependency.
 fn glob_walk(pattern: &str) -> Result<Vec<PathBuf>, ExecutionError> {
-    // TODO(find-hardening): add traversal limits, ignore-file support, and binary-safe content search.
+    // TODO(find-hardening): add ignore-file support.
     let mut results = Vec::new();
     let parts: Vec<&str> = pattern.split('/').collect();
-    walk_recursive(&PathBuf::from("."), &parts, 0, &mut results);
+    walk_recursive(&PathBuf::from("."), &parts, 0, 0, &mut results);
     results.sort();
     Ok(results)
 }
 
 // qual:allow(iosp) reason: "recursive directory walker inherently mixes traversal logic with I/O"
-fn walk_recursive(dir: &PathBuf, parts: &[&str], depth: usize, results: &mut Vec<PathBuf>) {
-    if depth >= parts.len() {
+fn walk_recursive(
+    dir: &PathBuf,
+    parts: &[&str],
+    depth: usize,
+    recursion_depth: usize,
+    results: &mut Vec<PathBuf>,
+) {
+    if depth >= parts.len() || recursion_depth > MAX_RECURSION_DEPTH {
         return;
     }
 
@@ -120,14 +133,14 @@ fn walk_recursive(dir: &PathBuf, parts: &[&str], depth: usize, results: &mut Vec
     if part == "**" {
         // Match zero or more directories.
         // Try skipping ** (depth + 1 at current dir).
-        walk_recursive(dir, parts, depth + 1, results);
+        walk_recursive(dir, parts, depth + 1, recursion_depth, results);
 
         // Try descending into each subdirectory with ** still active.
         if let Ok(entries) = std::fs::read_dir(dir) {
             for entry in entries.flatten() {
                 let path = entry.path();
                 if path.is_dir() {
-                    walk_recursive(&path, parts, depth, results);
+                    walk_recursive(&path, parts, depth, recursion_depth + 1, results);
                 }
             }
         }
@@ -144,7 +157,7 @@ fn walk_recursive(dir: &PathBuf, parts: &[&str], depth: usize, results: &mut Vec
                             results.push(path);
                         }
                     } else if path.is_dir() {
-                        walk_recursive(&path, parts, depth + 1, results);
+                        walk_recursive(&path, parts, depth + 1, recursion_depth + 1, results);
                     }
                 }
             }
@@ -265,6 +278,20 @@ mod tests {
     fn recursive_glob_matches_nested_files() {
         let paths = glob_walk("src/**/*.rs").expect("glob_walk should succeed");
         assert!(!paths.is_empty());
+    }
+
+    #[test]
+    fn recursion_depth_cap_stops_walk_without_erroring() {
+        let mut results = Vec::new();
+        let parts = ["**", "*.rs"];
+        walk_recursive(
+            &PathBuf::from("."),
+            &parts,
+            0,
+            MAX_RECURSION_DEPTH + 1,
+            &mut results,
+        );
+        assert!(results.is_empty());
     }
 
     #[test]

@@ -14,4 +14,5 @@ path = "src/main.rs"
 
 [dependencies]
 reedline = { workspace = true }
+serde_json = { workspace = true }
 slash-lib = { workspace = true }
