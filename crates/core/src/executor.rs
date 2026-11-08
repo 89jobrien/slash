@@ -25,8 +25,6 @@ pub enum PipeValue {
     Context(Context),
 }
 
-// TODO(optional-context-output): return Context when an optional chain has no terminal command.
-
 /// The output of running a single command via [`CommandRunner`].
 pub struct CommandOutput {
     /// The command's stdout, if any.
@@ -328,7 +326,13 @@ fn run_pipeline<R: CommandRunner, S: OutputSink>(
         }
     }
 
-    Ok((pipe_input, last_success))
+    if in_optional_chain {
+        // The pipeline ended entirely in optional commands with no terminal
+        // non-optional command to hand the context to — surface it directly.
+        Ok((Some(PipeValue::Context(context)), last_success))
+    } else {
+        Ok((pipe_input, last_success))
+    }
 }
 
 #[cfg(test)]
@@ -598,6 +602,31 @@ mod tests {
         match result {
             Some(PipeValue::Bytes(b)) => assert_eq!(b, b"final"),
             _ => panic!("expected bytes from terminal command"),
+        }
+    }
+
+    #[test]
+    fn all_optional_chain_returns_accumulated_context() {
+        let runner = ScriptedRunner::new(vec![
+            ScriptedResult::Output(ok_with(b"foo-out", true)),
+            ScriptedResult::Output(CommandOutput {
+                stdout: None,
+                stderr: None,
+                success: true,
+            }),
+        ]);
+        let ex = Executor::new(runner);
+        let prog = parse("/foo? | /bar?").unwrap();
+        let result = ex.execute(&prog).unwrap();
+
+        match result {
+            Some(PipeValue::Context(ctx)) => {
+                let json = serde_json::to_string(&ctx).unwrap();
+                assert!(json.contains("\"foo\":\"foo-out\""));
+                assert!(json.contains("\"bar\":null"));
+            }
+            Some(PipeValue::Bytes(_)) => panic!("expected context, got bytes"),
+            None => panic!("expected context, got none"),
         }
     }
 
