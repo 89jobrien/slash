@@ -175,6 +175,11 @@ impl<R: CommandRunner> WorkflowRunner<R> {
     pub fn new(inner: R, workflows: std::collections::HashMap<String, Program>) -> Self {
         Self { inner, workflows }
     }
+
+    /// Returns the wrapped inner [`CommandRunner`].
+    pub fn inner(&self) -> &R {
+        &self.inner
+    }
 }
 
 impl<R: CommandRunner> CommandRunner for WorkflowRunner<R> {
@@ -751,6 +756,15 @@ mod tests {
         let prog = parse("/greet(hi)").unwrap();
         let cmd = &prog.pipelines[0].commands[0];
         let out = runner.run(cmd, None).unwrap();
+        assert_eq!(out.stdout, Some(b"hi\n".to_vec()));
+    }
+
+    #[test]
+    fn workflow_runner_inner_exposes_wrapped_runner() {
+        let runner = WorkflowRunner::new(EchoRunner, std::collections::HashMap::new());
+        let prog = parse("/greet(hi)").unwrap();
+        let cmd = &prog.pipelines[0].commands[0];
+        let out = runner.inner().run(cmd, None).unwrap();
         assert_eq!(out.stdout, Some(b"hi\n".to_vec()));
     }
 
