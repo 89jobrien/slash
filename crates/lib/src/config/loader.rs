@@ -87,6 +87,15 @@ mod tests {
     }
 
     #[test]
+    fn resolve_config_path_falls_back_to_discovery_without_override() {
+        let root = TempDir::new("resolve-discover");
+        std::fs::write(root.path().join(CONFIG_FILE_NAME), "").unwrap();
+
+        let resolved = resolve_config_path(root.path(), None);
+        assert_eq!(resolved, Some(root.path().join(CONFIG_FILE_NAME)));
+    }
+
+    #[test]
     fn load_config_reads_valid_toml() {
         let root = TempDir::new("load-valid");
         let path = root.path().join(CONFIG_FILE_NAME);

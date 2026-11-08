@@ -56,4 +56,31 @@ mod tests {
         assert!(text.contains("x"));
         assert!(text.contains("y"));
     }
+
+    #[test]
+    fn io_display_mentions_underlying_error() {
+        let io_err = std::io::Error::new(std::io::ErrorKind::NotFound, "nope");
+        let err = ConfigError::Io(io_err);
+        assert!(err.to_string().contains("failed to read config file"));
+    }
+
+    #[test]
+    fn toml_display_mentions_underlying_error() {
+        let toml_err = toml::from_str::<super::super::CommandConfig>("not [ valid")
+            .expect_err("should fail to parse");
+        let err = ConfigError::Toml(toml_err);
+        assert!(err.to_string().contains("failed to parse config TOML"));
+    }
+
+    #[test]
+    fn parse_entry_display_mentions_name_and_source() {
+        let source = slash_lang::parser::parse("/echo(unclosed").expect_err("should fail to parse");
+        let err = ConfigError::ParseEntry {
+            name: "broken".to_string(),
+            source,
+        };
+        let text = err.to_string();
+        assert!(text.contains("broken"));
+        assert!(text.contains("invalid program"));
+    }
 }
