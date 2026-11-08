@@ -34,6 +34,7 @@ jobs:
         run: cargo xtask ci --fail-fast
 
   coverage:
+    # TODO(workspace-coverage): enforce coverage across parser, core runtime, CLI, and facade crates.
     name: Coverage
     runs-on: ubuntu-latest
     steps:
@@ -66,6 +67,7 @@ jobs:
         run: cargo check --workspace --all-targets --locked
 
   fuzz:
+    # TODO(deep-validation-ci): add scheduled extended fuzz runs and benchmark regression checks.
     name: Fuzz targets
     runs-on: ubuntu-latest
     steps:

@@ -1,3 +1,5 @@
+//! Fuzzes the Slash lexer with arbitrary UTF-8 input.
+
 #![no_main]
 use libfuzzer_sys::fuzz_target;
 

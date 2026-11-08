@@ -91,7 +91,7 @@ cargo run
 
 You should see something like:
 
-```
+```text
 result: Ok("HELLO, WORLD")
 steps:  2
 json: {

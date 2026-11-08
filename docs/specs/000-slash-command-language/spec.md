@@ -1,6 +1,7 @@
 # Feature Specification: Slash Command Language
 
 ## Overview
+
 Introduce a compact, shell-inspired command language for slash-prefixed commands that can be
 embedded in configuration (e.g., `settings.json`) and used consistently across a Rust hook
 orchestration module and external CLI tooling. Commands are split on ASCII whitespace outside
@@ -9,11 +10,13 @@ the command token itself. Urgency is inferred from trailing `!` suffixes. Multi-
 require explicit logical operators (`&&`, `||`, `|`, `|&`) with the semantics defined below.
 
 **Goals**:
+
 - Allow compact command strings such as `/someFoo(target).bar(value)`.
 - Infer priority from command-name shape (case/format), without explicit priority directives.
 - Support basic operator chaining and pipelines with predictable semantics.
 
 **Non-goals**:
+
 - No shell-style quoting, escaping, glob expansion, or command substitution.
 - Variable references are limited to `$KEY` and `${KEY}` and are resolved at execution time.
 - No numeric priority levels.
@@ -21,6 +24,7 @@ require explicit logical operators (`&&`, `||`, `|`, `|&`) with the semantics de
 ## User Scenarios & Testing
 
 ## User Story 1 - Basic command invocation (Priority: P1)
+
 As a user, I want to run a slash command with primary and builder-chain arguments so that I can
 embed it in configuration.
 
@@ -29,12 +33,14 @@ embed it in configuration.
 **Independent Test**: Parse a single command and validate name, args, priority, urgency.
 
 **Acceptance Scenarios**:
+
 1. **Given** `/build.flag(value)` **When** parsed **Then** it yields one command named `build`,
    one builder argument named `flag`, and priority `Low`.
 2. **Given** `/someFoo(arg1).mode(arg2)` **When** parsed **Then** it yields one command named
    `somefoo`, primary value `arg1`, builder argument `mode=arg2`, and priority `Medium`.
 
 ## User Story 2 - Priority inferred from command shape (Priority: P1)
+
 As a user, I want priority inferred from case/shape so that I don’t need a separate priority directive.
 
 **Why this priority**: Keeps syntax compact and consistent.
@@ -42,6 +48,7 @@ As a user, I want priority inferred from case/shape so that I don’t need a sep
 **Independent Test**: Validate mapping from casing/shape to priority.
 
 **Acceptance Scenarios**:
+
 1. **Given** `/MAX_PRIORITY` **When** parsed **Then** priority is `Max`.
 2. **Given** `/HighPriority` **When** parsed **Then** priority is `High`.
 3. **Given** `/medPriority` **When** parsed **Then** priority is `Medium`.
@@ -50,6 +57,7 @@ As a user, I want priority inferred from case/shape so that I don’t need a sep
 6. **Given** `/build` **When** parsed **Then** priority is `Low`.
 
 ## User Story 3 - Urgency markers (Priority: P1)
+
 As a user, I want urgency to be inferred from trailing `!` so I can quickly mark a command as urgent.
 
 **Why this priority**: Enables quick, consistent urgency signaling.
@@ -57,6 +65,7 @@ As a user, I want urgency to be inferred from trailing `!` so I can quickly mark
 **Independent Test**: Validate `!` count mapping and placement rules.
 
 **Acceptance Scenarios**:
+
 1. **Given** `/build!` **When** parsed **Then** urgency is `Low`.
 2. **Given** `/build!!` **When** parsed **Then** urgency is `Medium`.
 3. **Given** `/build!!!` **When** parsed **Then** urgency is `High`.
@@ -65,6 +74,7 @@ As a user, I want urgency to be inferred from trailing `!` so I can quickly mark
 6. **Given** `!/build!` **When** parsed **Then** it is rejected as invalid.
 
 ## User Story 4 - Operators and pipelines (Priority: P1)
+
 As a user, I want to chain commands with `&&`, `||`, `|`, and `|&` so I can build simple workflows.
 
 **Why this priority**: Enables practical multi-step orchestration.
@@ -72,6 +82,7 @@ As a user, I want to chain commands with `&&`, `||`, `|`, and `|&` so I can buil
 **Independent Test**: Validate parsing and evaluation order of operators and pipelines.
 
 **Acceptance Scenarios**:
+
 1. **Given** `/a && /b` **When** executed **Then** `/b` runs only if `/a` succeeds and receives
    `/a` output as its initial input.
 2. **Given** `/a || /b` **When** executed **Then** `/b` runs only if `/a` fails and receives `/a`
@@ -80,6 +91,7 @@ As a user, I want to chain commands with `&&`, `||`, `|`, and `|&` so I can buil
 4. **Given** `/a |& /b` **When** executed **Then** stdout+stderr of `/a` are piped to stdin of `/b`.
 
 ## User Story 5 - Output redirection (Priority: P2)
+
 As a user, I want to redirect output with `>` and `>>` so I can write command output to files.
 
 **Why this priority**: Common CLI need; controlled scope.
@@ -87,11 +99,13 @@ As a user, I want to redirect output with `>` and `>>` so I can write command ou
 **Independent Test**: Validate redirection binding and file mode.
 
 **Acceptance Scenarios**:
+
 1. **Given** `/build > out.txt` **When** executed **Then** stdout is written to `out.txt` (overwrite).
 2. **Given** `/build >> out.txt` **When** executed **Then** stdout is appended to `out.txt`.
 3. **Given** `/a > out | /b` **When** parsed **Then** it is rejected as invalid (redirection only at pipeline end).
 
 ## User Story 6 - Numeric suffix only for `/test` (Priority: P2)
+
 As a user, I want numeric suffixes only on `/test` so other commands stay clean.
 
 **Why this priority**: Keeps language simple while supporting test variants.
@@ -99,6 +113,7 @@ As a user, I want numeric suffixes only on `/test` so other commands stay clean.
 **Independent Test**: Validate numeric suffix acceptance for `/test` and rejection elsewhere.
 
 **Acceptance Scenarios**:
+
 1. **Given** `/test3` **When** parsed **Then** it yields `test` with `test_id = 3`.
 2. **Given** `/Test-3` **When** parsed **Then** it yields `test` with `test_id = 3`.
 3. **Given** `/build2` **When** parsed **Then** it is rejected as invalid.
@@ -106,6 +121,7 @@ As a user, I want numeric suffixes only on `/test` so other commands stay clean.
 ## Requirements
 
 ### Functional Requirements
+
 - **FR-001**: Split input on ASCII whitespace outside balanced parentheses; no quoting or escaping.
 - **FR-002**: Commands are slash-prefixed tokens. Primary arguments use `/cmd(value)` and
   builder arguments use `/cmd.method(value)` or `/cmd.flag`.
@@ -128,11 +144,13 @@ As a user, I want numeric suffixes only on `/test` so other commands stay clean.
 - **FR-011**: Errors must be explicit and point to the offending token (invalid `!` placement, missing operator, invalid digits, redirection misuse).
 
 ### Non-Functional Requirements
+
 - **NFR-001**: Parsing should be linear in token count.
 - **NFR-002**: Parsing and execution behavior should be deterministic.
 - **NFR-003**: Error messages must be stable and programmatically actionable.
 
 ## Architecture / Design
+
 - **Parser**:
   - Lex into tokens by whitespace.
   - Recognize operators (`&&`, `||`, `|`, `|&`) and redirection (`>`, `>>`).
@@ -155,6 +173,7 @@ As a user, I want numeric suffixes only on `/test` so other commands stay clean.
   - Redirection attaches to final command in pipeline only.
 
 ## Success Criteria
+
 - **SC-001**: All priority mapping tests pass for each command shape.
 - **SC-002**: Urgency parsing rejects invalid placement and accepts `!`/`!!`/`!!!`.
 - **SC-003**: Operator precedence and pipeline behavior match defined semantics.
@@ -162,6 +181,7 @@ As a user, I want numeric suffixes only on `/test` so other commands stay clean.
 - **SC-005**: `/testN` is accepted and digits in other command names are rejected.
 
 ## Risks & Open Questions
+
 - Are there additional operators that must be supported (e.g., `;`, `&`)?
 - Should stderr piping (`|&`) also imply stderr capture for redirection?
 - Should there be a maximum pipeline length or token count for safety?

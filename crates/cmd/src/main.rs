@@ -1,3 +1,10 @@
+//! Command-line frontend for the Slash parser and executor.
+//!
+//! The binary executes a Slash program supplied as command-line text. `--list`
+//! reports registered commands and builder methods, `--ast-json` prints the parsed
+//! program without executing it, and `--redact` filters final execution output
+//! through the standard `obfsck` policy.
+
 use std::io::Write as _;
 use std::path::PathBuf;
 
@@ -9,7 +16,14 @@ use slash_lib::parser::parse;
 use slash_lib::registry::CommandRegistry;
 
 fn main() {
+    // TODO(config-host): load named workflows and external command definitions from configuration files.
+    // TODO(structured-diagnostics): add machine-readable parse and execution error output.
     let args: Vec<String> = std::env::args().collect();
+
+    if matches!(args.get(1).map(String::as_str), Some("--version" | "-V")) {
+        println!("slash {}", env!("CARGO_PKG_VERSION"));
+        return;
+    }
 
     // Check for --redact flag or SLASH_REDACT env var.
     let redact = args.iter().any(|a| a == "--redact")

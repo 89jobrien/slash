@@ -1,3 +1,5 @@
+//! Tests optional suffix validation, stripping, and parser integration.
+
 use slash_lang::parser::ast::Urgency;
 use slash_lang::parser::errors::ParseError;
 use slash_lang::parser::parse;

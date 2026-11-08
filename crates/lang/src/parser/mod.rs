@@ -1,3 +1,5 @@
+//! Parses Slash source into command pipelines and conditional program chains.
+
 use crate::parser::ast::{Command, Op, Pipeline, Program, Redirection};
 use crate::parser::chain::parse_builder_chain;
 use crate::parser::errors::ParseError;
@@ -45,20 +47,24 @@ use crate::parser::suffixes::{strip_optional, strip_urgency, strip_verbosity};
 ///
 /// # Examples
 ///
-/// ```
+/// ```rust
 /// use slash_lang::parser::parse;
 /// use slash_lang::parser::ast::{Priority, Urgency};
 ///
-/// let program = parse("/Build.target(release)! | /test").unwrap();
+/// # fn main() -> Result<(), Box<dyn std::error::Error>> {
+/// let program = parse("/Build.target(release)! | /test")?;
 /// let cmd = &program.pipelines[0].commands[0];
 /// assert_eq!(cmd.name, "build");
 /// assert_eq!(cmd.priority, Priority::High);
 /// assert_eq!(cmd.urgency, Urgency::Low);
 /// assert_eq!(cmd.args[0].name, "target");
 /// assert_eq!(cmd.args[0].value_str().as_deref(), Some("release"));
+/// # Ok(())
+/// # }
 /// ```
 #[must_use = "parsing produces a Program AST; ignoring it is likely a bug"]
 pub fn parse(input: &str) -> Result<Program, ParseError> {
+    // TODO(parser-resource-limits): bound source length, token count, pipeline count, and commands per pipeline.
     let tokens = lex(input)?;
     let mut pipelines: Vec<Pipeline> = Vec::new();
     let mut commands: Vec<Command> = Vec::new();
@@ -230,6 +236,7 @@ pub fn parse(input: &str) -> Result<Program, ParseError> {
                     });
                 }
 
+                // TODO(empty-command-name): reject command tokens that normalize to an empty name.
                 let name = normalize_name(&cmd_raw);
                 let test_id = parse_test_id(&cmd_raw);
                 let mut cmd = Command::new(name, infer_priority(&cmd_raw));

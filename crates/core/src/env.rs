@@ -1,3 +1,5 @@
+//! Loads environment variables, resolves references, and warns about secret values.
+
 use std::cell::OnceCell;
 use std::collections::HashMap;
 use std::io::Cursor;

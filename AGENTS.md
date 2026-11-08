@@ -27,7 +27,7 @@ delegates to the installed `taskit` binary.
 
 ## Workspace Layout
 
-```
+```text
 slash/
 ├── crates/
 │   ├── lang/      # Lexer, parser, AST — command tokenization & parsing
@@ -59,7 +59,7 @@ slash/
 
 Follow conventional format — type + scope optional:
 
-```
+```text
 feat: add optional command syntax
 fix(parser): handle urgency after redirect
 refactor(executor): simplify pipe context handling
@@ -230,3 +230,11 @@ All three must pass. The CI pipeline enforces the same gates.
 - **`crates/lib/src/lib.rs`** — facade exports
 - **`crates/lib/src/registry.rs`** — `CommandRegistry`
 - **`docs/specs/000-slash-command-language/spec.md`** — formal spec
+
+## OPAVS
+
+This repo uses the opavs (Orient-Plan-Act-Verify-Ship) phase discipline.
+
+- Task graph: `.ctx/opavs/tasks.yaml` (managed via `opavs tasks`)
+- Memory bank: `.ctx/opavs/memory-bank/` (`active-context.md`, `progress.md`)
+- Current phase: `.ctx/opavs/phase` (managed via `opavs phase`, not committed)

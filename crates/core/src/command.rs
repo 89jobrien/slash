@@ -1,3 +1,5 @@
+//! Defines command metadata and ports for execution and argument resolution.
+
 use slash_lang::parser::ast::Arg;
 use slash_lang::parser::segment::Segment;
 
@@ -15,6 +17,7 @@ pub struct MethodDef {
 }
 
 impl MethodDef {
+    /// Defines a flag that takes no value.
     pub const fn flag(name: &'static str) -> Self {
         Self {
             name,
@@ -22,6 +25,7 @@ impl MethodDef {
         }
     }
 
+    /// Defines a method that requires an argument value.
     pub const fn with_value(name: &'static str) -> Self {
         Self {
             name,
@@ -50,6 +54,11 @@ pub trait SlashCommand: Send + Sync {
     /// - `primary` — the value from `/cmd(value)` syntax, if present.
     /// - `args` — builder-chain methods, already validated against [`methods`](Self::methods).
     /// - `input` — piped data from the previous command, if any.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ExecutionError`] when the command cannot complete. The executor
+    /// treats this as a hard failure and stops the current program.
     fn execute(
         &self,
         primary: Option<&str>,
@@ -64,11 +73,11 @@ pub trait SlashCommand: Send + Sync {
 
 /// Port: resolves a sequence of pre-parsed [`Segment`]s into a single string.
 ///
-/// The composition root wires in a concrete resolver. Domain code (e.g.
-/// [`CommandRegistry`](crate::registry::CommandRegistry)) stays generic over
-/// this trait so that env-loading behaviour can be swapped without modifying
-/// the registry.
+/// The composition root wires in a concrete resolver. Callers such as the
+/// command registry stay generic over this trait so environment-loading
+/// behavior can be replaced without changing dispatch.
 pub trait ArgResolver {
+    /// Resolves parsed argument segments into a single string.
     fn resolve(&self, segments: &[Segment]) -> String;
 }
 
