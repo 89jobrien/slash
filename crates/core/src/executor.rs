@@ -157,6 +157,66 @@ pub trait Execute {
 // TODO(streaming-runtime): add incremental execution events and cooperative cancellation.
 // TODO(execution-tracing): expose structured command, branch, redirect, and context lifecycle events.
 
+/// Decorator: dispatches named workflows (cached [`Program`] ASTs, typically loaded
+/// from config) before falling through to an inner [`CommandRunner`].
+///
+/// Wraps the inner runner rather than being registered inside it — a workflow command
+/// that lived inside a registry would need to call back into that same registry,
+/// which Rust's ownership model does not allow without a cell or reference cycle.
+/// Wrapping avoids that self-reference entirely.
+pub struct WorkflowRunner<R: CommandRunner> {
+    inner: R,
+    workflows: std::collections::HashMap<String, Program>,
+}
+
+impl<R: CommandRunner> WorkflowRunner<R> {
+    /// Wrap `inner`, dispatching any command whose name is a key in `workflows`
+    /// to that cached program instead of `inner`.
+    pub fn new(inner: R, workflows: std::collections::HashMap<String, Program>) -> Self {
+        Self { inner, workflows }
+    }
+}
+
+impl<R: CommandRunner> CommandRunner for WorkflowRunner<R> {
+    fn run(
+        &self,
+        cmd: &Command,
+        input: Option<&PipeValue>,
+    ) -> Result<CommandOutput, ExecutionError> {
+        match self.workflows.get(&cmd.name) {
+            Some(program) => run_workflow(self, program),
+            None => self.inner.run(cmd, input),
+        }
+    }
+}
+
+/// Runs a cached workflow [`Program`] through a nested [`Executor`] over `runner`,
+/// mapping the final pipe value into a [`CommandOutput`].
+fn run_workflow<R: CommandRunner>(
+    runner: &R,
+    program: &Program,
+) -> Result<CommandOutput, ExecutionError> {
+    let nested = Executor::new(runner);
+    match nested.execute(program)? {
+        Some(PipeValue::Bytes(b)) => Ok(CommandOutput::with_stdout(b)),
+        Some(PipeValue::Context(ctx)) => Ok(CommandOutput::with_stdout(ctx.to_json().into_bytes())),
+        None => Ok(CommandOutput::ok()),
+    }
+}
+
+/// Adapter: forwards [`CommandRunner::run`] through a reference, so a
+/// [`WorkflowRunner`] can build an [`Executor`] over `&self` when recursing into a
+/// nested [`Program`] without needing to own the inner runner.
+impl<T: CommandRunner> CommandRunner for &T {
+    fn run(
+        &self,
+        cmd: &Command,
+        input: Option<&PipeValue>,
+    ) -> Result<CommandOutput, ExecutionError> {
+        (**self).run(cmd, input)
+    }
+}
+
 // ============================================================================
 // ORCHESTRATION ENGINE
 // ============================================================================
@@ -683,5 +743,14 @@ mod tests {
         let out = CommandOutput::ok();
         assert!(out.stdout.is_none());
         assert!(out.success);
+    }
+
+    #[test]
+    fn workflow_runner_falls_through_to_inner_for_unregistered_name() {
+        let runner = WorkflowRunner::new(EchoRunner, std::collections::HashMap::new());
+        let prog = parse("/greet(hi)").unwrap();
+        let cmd = &prog.pipelines[0].commands[0];
+        let out = runner.run(cmd, None).unwrap();
+        assert_eq!(out.stdout, Some(b"hi\n".to_vec()));
     }
 }
