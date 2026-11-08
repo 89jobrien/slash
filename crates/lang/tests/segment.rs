@@ -104,6 +104,49 @@ fn braced_and_bare_mixed() {
     );
 }
 
+#[test]
+fn dollar_caret_is_prev_output() {
+    let result = segment("$^").unwrap();
+    assert_eq!(result, vec![Segment::PrevOutput]);
+}
+
+#[test]
+fn dollar_caret_mixed_with_literal() {
+    let result = segment("prev: $^!").unwrap();
+    assert_eq!(
+        result,
+        vec![
+            Segment::Literal("prev: ".into()),
+            Segment::PrevOutput,
+            Segment::Literal("!".into()),
+        ]
+    );
+}
+
+#[test]
+fn lexer_classifies_standalone_prev_output() {
+    let tokens = slash_lang::parser::lexer::lex("$^").unwrap();
+    assert_eq!(
+        tokens,
+        vec![slash_lang::parser::lexer::Token::Interpolated(vec![
+            Segment::PrevOutput
+        ])]
+    );
+}
+
+#[test]
+fn redirection_target_renders_prev_output() {
+    let program = slash_lang::parser::parse("/echo(x) > $^").unwrap();
+    let pipeline = &program.pipelines[0];
+    let command = &pipeline.commands[0];
+    assert_eq!(
+        command.redirect,
+        Some(slash_lang::parser::ast::Redirection::Truncate(
+            "$^".to_string()
+        ))
+    );
+}
+
 // --- Arg::value_str() ---
 
 #[test]

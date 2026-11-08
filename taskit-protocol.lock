@@ -5,7 +5,7 @@
     {
       "name": "slash-core-command",
       "path": "crates/core/src/command.rs",
-      "hash": "3160c5835c721a6e2b049fdbc340d88953a871415010cb9c3c718d3633d4dd27"
+      "hash": "ea2c52e5f261ff156d059902cf4820b316ddbc69da91793019d03bed33e7ad61"
     },
     {
       "name": "slash-core-executor",

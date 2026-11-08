@@ -155,6 +155,7 @@ pub fn parse(input: &str) -> Result<Program, ParseError> {
                         .map(|s| match s {
                             segment::Segment::Literal(l) => l.clone(),
                             segment::Segment::VarRef(k) => format_varref(k),
+                            segment::Segment::PrevOutput => "$^".to_string(),
                         })
                         .collect(),
                     _ => {
@@ -306,6 +307,7 @@ fn token_str(token: &Token) -> String {
             .map(|s| match s {
                 segment::Segment::Literal(l) => l.clone(),
                 segment::Segment::VarRef(k) => format_varref(k),
+                segment::Segment::PrevOutput => "$^".to_string(),
             })
             .collect(),
         Token::Pipe => "|".to_string(),

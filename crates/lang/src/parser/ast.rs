@@ -56,6 +56,7 @@ impl Arg {
                 .map(|s| match s {
                     crate::parser::segment::Segment::Literal(l) => l.as_str(),
                     crate::parser::segment::Segment::VarRef(k) => k.as_str(),
+                    crate::parser::segment::Segment::PrevOutput => "$^",
                 })
                 .collect()
         })

@@ -52,6 +52,7 @@ fn classify(s: &str) -> Result<Token, ParseError> {
                 match segments.remove(0) {
                     Segment::VarRef(key) => Ok(Token::VarRef(key)),
                     Segment::Literal(lit) => Ok(Token::Word(lit)),
+                    Segment::PrevOutput => Ok(Token::Interpolated(vec![Segment::PrevOutput])),
                 }
             } else {
                 Ok(Token::Interpolated(segments))

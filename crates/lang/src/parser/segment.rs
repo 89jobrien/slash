@@ -9,6 +9,8 @@ pub enum Segment {
     Literal(String),
     /// A variable reference: `$KEY` or `${KEY}`.
     VarRef(String),
+    /// A previous-output reference: `$^`.
+    PrevOutput,
 }
 
 /// Parse a raw string into segments, recognizing `$KEY` and `${KEY}` patterns.
@@ -61,6 +63,14 @@ pub fn segment(input: &str) -> Result<Vec<Segment>, ParseError> {
                 let key = &input[i + 2..i + 2 + close];
                 segments.push(Segment::VarRef(key.to_string()));
                 i = i + BRACE_OVERHEAD + close;
+                literal_start = i;
+                continue;
+            } else if bytes[i + 1] == b'^' {
+                if i > literal_start {
+                    segments.push(Segment::Literal(input[literal_start..i].to_string()));
+                }
+                segments.push(Segment::PrevOutput);
+                i += 2;
                 literal_start = i;
                 continue;
             } else if bytes[i + 1].is_ascii_alphabetic() || bytes[i + 1] == b'_' {
