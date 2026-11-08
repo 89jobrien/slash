@@ -61,9 +61,6 @@ jobs:
       - name: Enforce slash-cmd line coverage
         run: cargo llvm-cov nextest -p slash-cmd --fail-under-lines 90
 
-      - name: Enforce slash-cmd line coverage
-        run: cargo llvm-cov nextest -p slash-cmd --fail-under-lines 80
-
   msrv:
     name: Rust 1.88 MSRV
     runs-on: ubuntu-latest
