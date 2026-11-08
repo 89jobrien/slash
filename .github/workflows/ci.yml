@@ -5,6 +5,8 @@ on:
     branches: [main, staging, release]
   pull_request:
     branches: [main]
+  schedule:
+    - cron: "0 6 * * *"
 
 env:
   CARGO_TERM_COLOR: always
@@ -75,7 +77,6 @@ jobs:
         run: cargo check --workspace --all-targets --locked
 
   fuzz:
-    # TODO(deep-validation-ci): add scheduled extended fuzz runs and benchmark regression checks.
     name: Fuzz targets
     runs-on: ubuntu-latest
     steps:
@@ -105,3 +106,73 @@ jobs:
       - name: Smoke-run fuzz_parse (30s)
         run: cargo fuzz run fuzz_parse -- -max_total_time=30
         working-directory: fuzz
+
+  fuzz-extended:
+    name: Extended fuzz (scheduled)
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@nightly
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: fuzz -> fuzz/target
+
+      - name: Install cargo-fuzz
+        run: cargo install cargo-fuzz
+
+      - name: Build fuzz targets
+        run: cargo fuzz build
+        working-directory: fuzz
+
+      - name: Extended-run fuzz_lex (10m)
+        run: cargo fuzz run fuzz_lex -- -max_total_time=600
+        working-directory: fuzz
+
+      - name: Extended-run fuzz_segment (10m)
+        run: cargo fuzz run fuzz_segment -- -max_total_time=600
+        working-directory: fuzz
+
+      - name: Extended-run fuzz_parse (10m)
+        run: cargo fuzz run fuzz_parse -- -max_total_time=600
+        working-directory: fuzz
+
+  benchmarks:
+    name: Benchmark regression check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Run slash-lang parser benchmarks
+        run: cargo bench -p slash-lang --bench parser -- --output-format bencher | tee lang-bench.txt
+
+      - name: Run slash-core executor benchmarks
+        run: cargo bench -p slash-core --bench executor -- --output-format bencher | tee core-bench.txt
+
+      - name: Store and compare benchmark results
+        uses: benchmark-action/github-action-benchmark@v1
+        with:
+          tool: "cargo"
+          output-file-path: lang-bench.txt
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          auto-push: false
+          comment-on-alert: true
+          fail-on-alert: true
+          alert-threshold: "150%"
+
+      - name: Store and compare executor benchmark results
+        uses: benchmark-action/github-action-benchmark@v1
+        with:
+          tool: "cargo"
+          output-file-path: core-bench.txt
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          auto-push: false
+          comment-on-alert: true
+          fail-on-alert: true
+          alert-threshold: "150%"
