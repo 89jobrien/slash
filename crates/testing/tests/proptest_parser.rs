@@ -526,6 +526,7 @@ proptest! {
                     .map(|s| match s {
                         slash_lang::parser::segment::Segment::Literal(l) => l.clone(),
                         slash_lang::parser::segment::Segment::VarRef(k) => format!("${k}"),
+                        slash_lang::parser::segment::Segment::PrevOutput => "$^".to_string(),
                     })
                     .collect(),
                 Token::Pipe => "|".to_string(),
@@ -575,6 +576,7 @@ proptest! {
                 .map(|seg| match seg {
                     Segment::Literal(l) => l.clone(),
                     Segment::VarRef(k) => format!("${k}"),
+                    Segment::PrevOutput => "$^".to_string(),
                 })
                 .collect();
             prop_assert_eq!(reconstructed, s);
