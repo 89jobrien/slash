@@ -364,4 +364,64 @@ mod tests {
         assert!(!looks_like_secret("3000"));
         assert!(!looks_like_secret("/usr/local/bin"));
     }
+
+    #[test]
+    fn resolve_braced_var_with_secret_like_value_still_substitutes() {
+        let mut loader = SlenvLoader::empty();
+        loader.insert_mut("TOKEN", "ghp_abcdefghijk123");
+        let result = loader.resolve("key=${TOKEN}");
+        assert_eq!(result, "key=ghp_abcdefghijk123");
+    }
+
+    #[test]
+    fn resolve_segments_with_secret_like_value_still_substitutes() {
+        use slash_lang::parser::segment::Segment;
+        let mut loader = SlenvLoader::empty();
+        loader.insert_mut("TOKEN", "ghp_abcdefghijk123");
+        let result = loader.resolve_segments(&[
+            Segment::Literal("key=".to_string()),
+            Segment::VarRef("TOKEN".to_string()),
+        ]);
+        assert_eq!(result, "key=ghp_abcdefghijk123");
+    }
+
+    #[test]
+    fn resolve_unclosed_brace_left_as_is() {
+        let loader = SlenvLoader::empty();
+        assert_eq!(loader.resolve("x=${UNCLOSED"), "x=${UNCLOSED");
+    }
+
+    #[test]
+    fn resolve_unknown_braced_var_left_as_is() {
+        let loader = SlenvLoader::empty();
+        assert_eq!(
+            loader.resolve("x=${NONEXISTENT_SLASH_VAR_XYZ}"),
+            "x=${NONEXISTENT_SLASH_VAR_XYZ}"
+        );
+    }
+
+    #[test]
+    fn resolve_trailing_dollar_sign_unchanged() {
+        let loader = SlenvLoader::empty();
+        assert_eq!(loader.resolve("abc$"), "abc$");
+    }
+
+    #[test]
+    fn resolve_dollar_followed_by_non_identifier_unchanged() {
+        let loader = SlenvLoader::empty();
+        assert_eq!(loader.resolve("price: $!"), "price: $!");
+    }
+
+    #[test]
+    fn slenv_overrides_env_from_dir() {
+        let dir = std::env::temp_dir().join(format!("slash-core-env-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("create temp dir for env test");
+        std::fs::write(dir.join(".env"), "NAME=from_env\n").expect("write .env");
+        std::fs::write(dir.join(".slenv"), "NAME=from_slenv\n").expect("write .slenv");
+
+        let loader = SlenvLoader::new(&dir);
+        assert_eq!(loader.resolve("$NAME"), "from_slenv");
+
+        std::fs::remove_dir_all(&dir).ok();
+    }
 }

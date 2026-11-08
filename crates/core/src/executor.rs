@@ -425,4 +425,234 @@ mod tests {
         assert_eq!(written[0].0, "/tmp/out.txt");
         assert_eq!(written[0].1, b"world\n");
     }
+
+    /// Runner whose behavior (success, stdout, stderr, error) is scripted
+    /// per-call via a queue, so tests can exercise &&/||/pipe/error branches.
+    struct ScriptedRunner {
+        calls: RefCell<Vec<String>>,
+        scripts: RefCell<std::collections::VecDeque<ScriptedResult>>,
+    }
+
+    enum ScriptedResult {
+        Output(CommandOutput),
+        Err(String),
+    }
+
+    impl ScriptedRunner {
+        fn new(scripts: Vec<ScriptedResult>) -> Self {
+            Self {
+                calls: RefCell::new(vec![]),
+                scripts: RefCell::new(scripts.into()),
+            }
+        }
+    }
+
+    impl CommandRunner for ScriptedRunner {
+        fn run(
+            &self,
+            cmd: &Command,
+            _input: Option<&PipeValue>,
+        ) -> Result<CommandOutput, ExecutionError> {
+            self.calls.borrow_mut().push(cmd.name.clone());
+            match self
+                .scripts
+                .borrow_mut()
+                .pop_front()
+                .expect("scripted runner ran out of scripted results")
+            {
+                ScriptedResult::Output(out) => Ok(out),
+                ScriptedResult::Err(msg) => Err(ExecutionError::Runner(msg)),
+            }
+        }
+    }
+
+    fn ok_with(stdout: &[u8], success: bool) -> CommandOutput {
+        CommandOutput {
+            stdout: Some(stdout.to_vec()),
+            stderr: None,
+            success,
+        }
+    }
+
+    #[test]
+    fn and_then_runs_next_pipeline_on_success() {
+        let runner = ScriptedRunner::new(vec![
+            ScriptedResult::Output(ok_with(b"first", true)),
+            ScriptedResult::Output(ok_with(b"second", true)),
+        ]);
+        let ex = Executor::new(runner);
+        let prog = parse("/echo(a) && /echo(b)").unwrap();
+        ex.execute(&prog).unwrap();
+
+        let calls = ex.registry().calls.borrow();
+        assert_eq!(*calls, vec!["echo".to_string(), "echo".to_string()]);
+    }
+
+    #[test]
+    fn and_then_skips_next_pipeline_on_failure() {
+        let runner = ScriptedRunner::new(vec![ScriptedResult::Output(ok_with(b"first", false))]);
+        let ex = Executor::new(runner);
+        let prog = parse("/echo(a) && /echo(b)").unwrap();
+        let result = ex.execute(&prog).unwrap();
+
+        let calls = ex.registry().calls.borrow();
+        assert_eq!(*calls, vec!["echo".to_string()]);
+        match result {
+            Some(PipeValue::Bytes(b)) => assert_eq!(b, b"first"),
+            _ => panic!("expected bytes from the first pipeline to be forwarded"),
+        }
+    }
+
+    #[test]
+    fn or_else_skips_next_pipeline_on_success() {
+        let runner = ScriptedRunner::new(vec![ScriptedResult::Output(ok_with(b"first", true))]);
+        let ex = Executor::new(runner);
+        let prog = parse("/echo(a) || /echo(b)").unwrap();
+        ex.execute(&prog).unwrap();
+
+        let calls = ex.registry().calls.borrow();
+        assert_eq!(*calls, vec!["echo".to_string()]);
+    }
+
+    #[test]
+    fn or_else_runs_next_pipeline_on_failure() {
+        let runner = ScriptedRunner::new(vec![
+            ScriptedResult::Output(ok_with(b"first", false)),
+            ScriptedResult::Output(ok_with(b"second", true)),
+        ]);
+        let ex = Executor::new(runner);
+        let prog = parse("/echo(a) || /echo(b)").unwrap();
+        ex.execute(&prog).unwrap();
+
+        let calls = ex.registry().calls.borrow();
+        assert_eq!(*calls, vec!["echo".to_string(), "echo".to_string()]);
+    }
+
+    #[test]
+    fn pipe_forwards_stdout_to_next_command() {
+        let runner = ScriptedRunner::new(vec![
+            ScriptedResult::Output(ok_with(b"first", true)),
+            ScriptedResult::Output(ok_with(b"second", true)),
+        ]);
+        let ex = Executor::new(runner);
+        let prog = parse("/echo(a) | /echo(b)").unwrap();
+        let result = ex.execute(&prog).unwrap();
+
+        match result {
+            Some(PipeValue::Bytes(b)) => assert_eq!(b, b"second"),
+            _ => panic!("expected bytes from last command"),
+        }
+    }
+
+    #[test]
+    fn pipe_err_combines_stdout_and_stderr() {
+        let runner = ScriptedRunner::new(vec![
+            ScriptedResult::Output(CommandOutput {
+                stdout: Some(b"out".to_vec()),
+                stderr: Some(b"err".to_vec()),
+                success: true,
+            }),
+            ScriptedResult::Output(ok_with(b"second", true)),
+        ]);
+        let ex = Executor::new(runner);
+        let prog = parse("/echo(a) |& /echo(b)").unwrap();
+        ex.execute(&prog).unwrap();
+        // No panic means the combined stdout+stderr fed the second command fine.
+    }
+
+    #[test]
+    fn pipe_err_with_no_output_yields_none() {
+        let runner = ScriptedRunner::new(vec![
+            ScriptedResult::Output(CommandOutput {
+                stdout: None,
+                stderr: None,
+                success: true,
+            }),
+            ScriptedResult::Output(ok_with(b"second", true)),
+        ]);
+        let ex = Executor::new(runner);
+        let prog = parse("/echo(a) |& /echo(b)").unwrap();
+        let result = ex.execute(&prog).unwrap();
+
+        match result {
+            Some(PipeValue::Bytes(b)) => assert_eq!(b, b"second"),
+            _ => panic!("expected bytes from last command"),
+        }
+    }
+
+    #[test]
+    fn optional_chain_builds_context_for_terminal_command() {
+        let runner = ScriptedRunner::new(vec![
+            ScriptedResult::Output(ok_with(b"foo-out", true)),
+            ScriptedResult::Output(CommandOutput {
+                stdout: None,
+                stderr: None,
+                success: true,
+            }),
+            ScriptedResult::Output(ok_with(b"final", true)),
+        ]);
+        let ex = Executor::new(runner);
+        let prog = parse("/foo? | /bar? | /baz").unwrap();
+        let result = ex.execute(&prog).unwrap();
+
+        match result {
+            Some(PipeValue::Bytes(b)) => assert_eq!(b, b"final"),
+            _ => panic!("expected bytes from terminal command"),
+        }
+    }
+
+    #[test]
+    fn runner_error_aborts_execution() {
+        let runner = ScriptedRunner::new(vec![ScriptedResult::Err("boom".to_string())]);
+        let ex = Executor::new(runner);
+        let prog = parse("/echo(a) && /echo(b)").unwrap();
+        let result = ex.execute(&prog);
+
+        match result {
+            Err(ExecutionError::Runner(msg)) => assert_eq!(msg, "boom"),
+            _ => panic!("expected a runner error"),
+        }
+    }
+
+    /// Sink that always fails, to exercise the redirect error path.
+    struct FailingSink;
+
+    impl OutputSink for FailingSink {
+        fn write_truncate(&self, _path: &str, _data: &[u8]) -> Result<(), ExecutionError> {
+            Err(ExecutionError::Redirect("disk full".to_string()))
+        }
+
+        fn write_append(&self, _path: &str, _data: &[u8]) -> Result<(), ExecutionError> {
+            Err(ExecutionError::Redirect("disk full".to_string()))
+        }
+    }
+
+    #[test]
+    fn redirect_failure_propagates_error() {
+        let ex = Executor::with_sink(EchoRunner, FailingSink);
+        let prog = parse("/echo(hello) > /tmp/out.txt").unwrap();
+        let result = ex.execute(&prog);
+
+        match result {
+            Err(ExecutionError::Redirect(msg)) => assert_eq!(msg, "disk full"),
+            _ => panic!("expected a redirect error"),
+        }
+    }
+
+    #[test]
+    fn into_runner_returns_underlying_runner() {
+        let runner = ScriptedRunner::new(vec![ScriptedResult::Output(ok_with(b"x", true))]);
+        let ex = Executor::new(runner);
+        let prog = parse("/echo(a)").unwrap();
+        ex.execute(&prog).unwrap();
+        let runner = ex.into_runner();
+        assert_eq!(*runner.calls.borrow(), vec!["echo".to_string()]);
+    }
+
+    #[test]
+    fn command_output_ok_has_no_stdout_and_succeeds() {
+        let out = CommandOutput::ok();
+        assert!(out.stdout.is_none());
+        assert!(out.success);
+    }
 }

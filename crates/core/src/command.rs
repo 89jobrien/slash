@@ -161,6 +161,32 @@ mod tests {
     use slash_lang::parser::segment::Segment;
 
     #[test]
+    fn method_def_flag_takes_no_value() {
+        let m = MethodDef::flag("append");
+        assert_eq!(m.name, "append");
+        assert!(!m.takes_value);
+    }
+
+    #[test]
+    fn method_def_with_value_requires_value() {
+        let m = MethodDef::with_value("text");
+        assert_eq!(m.name, "text");
+        assert!(m.takes_value);
+    }
+
+    #[test]
+    fn slenv_arg_resolver_delegates_to_loader() {
+        let mut loader = crate::env::SlenvLoader::empty();
+        loader.insert_mut("NAME", "world");
+        let resolver = SlenvArgResolver(loader);
+        let result = resolver.resolve(&[
+            Segment::Literal("hello ".to_string()),
+            Segment::VarRef("NAME".to_string()),
+        ]);
+        assert_eq!(result, "hello world");
+    }
+
+    #[test]
     fn noop_resolver_renders_prev_output_as_literal_marker() {
         let resolver = NoopArgResolver;
         let result = resolver.resolve(&[Segment::PrevOutput]);
