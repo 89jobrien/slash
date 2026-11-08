@@ -1,3 +1,5 @@
+//! Splits Slash source outside parentheses and classifies commands, operators, and values.
+
 use crate::parser::errors::ParseError;
 use crate::parser::segment::{segment, Segment};
 

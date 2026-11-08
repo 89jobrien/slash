@@ -1,3 +1,5 @@
+//! Tests AST constructors, defaults, containers, and operator variants.
+
 use slash_lang::parser::ast::{Command, Op, Pipeline, Priority, Program, Urgency};
 
 #[test]

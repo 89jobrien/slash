@@ -1,3 +1,5 @@
+//! Tests parser error variants, token positions, and display messages.
+
 use slash_lang::parser::errors::ParseError;
 use slash_lang::parser::parse;
 

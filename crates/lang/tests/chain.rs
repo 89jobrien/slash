@@ -1,3 +1,5 @@
+//! Tests argument chains, suffix interactions, and malformed parentheses.
+
 use slash_lang::parser::ast::{Arg, Priority, Urgency};
 use slash_lang::parser::errors::ParseError;
 use slash_lang::parser::parse;

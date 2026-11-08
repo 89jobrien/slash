@@ -5,7 +5,7 @@ Slash uses several configuration files, each with a separate responsibility.
 | File                      | Purpose                                                             |
 | ------------------------- | ------------------------------------------------------------------- |
 | `Cargo.toml`              | Workspace members, shared dependencies, and minimum Rust version    |
-| `.cargo/config.toml`      | `cargo xtask` alias                                                  |
+| `.cargo/config.toml`      | `cargo xtask` alias                                                 |
 | `mise.toml`               | Local Rust toolchain and development tasks                          |
 | `taskit.toml`             | Crate propagation, protocol drift, coverage, CI steps, and git flow |
 | `taskit-protocol.lock`    | Recorded hashes for tracked public contract surfaces                |
@@ -35,12 +35,12 @@ The shim installs `taskit` with `cargo install taskit` when it is not already av
 
 Taskit tracks the five product crates and expands affected work across these dependency edges:
 
-| Changed source  | Additional dependents                         |
-| --------------- | --------------------------------------------- |
-| `slash-core`    | `slash-lib`                                   |
-| `slash-lang`    | `slash-testing`, `slash-lib`, `slash-core`    |
-| `slash-lib`     | `slash-testing`, `slash-cmd`                  |
-| `slash-testing` | `slash-lang`, `slash-lib`, `slash-core`       |
+| Changed source  | Additional dependents                      |
+| --------------- | ------------------------------------------ |
+| `slash-core`    | `slash-lib`                                |
+| `slash-lang`    | `slash-testing`, `slash-lib`, `slash-core` |
+| `slash-lib`     | `slash-testing`, `slash-cmd`               |
+| `slash-testing` | `slash-lang`, `slash-lib`, `slash-core`    |
 
 ### Protocol and Coverage
 

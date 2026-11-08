@@ -2,35 +2,35 @@
 
 [Introduction](./README.md)
 
-# Getting Started
+## Getting Started
 
 - [Installation](./getting-started/installation.md)
 - [First Workflow](./getting-started/first-workflow.md)
 
-# Language Guide
+## Language Guide
 
 - [Command Syntax](./language/syntax.md)
 - [Priority and Suffixes](./language/metadata.md)
 - [Variables](./language/variables.md)
 - [Operators and Errors](./language/operators-and-errors.md)
 
-# Architecture
+## Architecture
 
 - [Overview](./architecture/overview.md)
 
-# Execution
+## Execution
 
 - [Execution Model](./execution/model.md)
 - [Optional Command Context](./execution/optional-context.md)
 
-# Guides
+## Guides
 
 - [Builtin Commands](./guides/builtins.md)
 - [Custom Commands](./guides/custom-commands.md)
 - [Examples](./guides/examples.md)
 - [Testing](./guides/testing.md)
 
-# Crates
+## Crates
 
 - [slash-lang](./crates/slash-lang.md)
 - [slash-testing](./crates/slash-testing.md)
@@ -39,12 +39,12 @@
 - [slash-cmd](./crates/slash-cmd.md)
 - [xtask](./crates/xtask.md)
 
-# Reference
+## Reference
 
 - [Configuration](./reference/configuration.md)
 - [CI Pipeline](./reference/ci-pipeline.md)
 - [Language Specification](./reference/language-spec.md)
 
-# Architecture Decisions
+## Architecture Decisions
 
 - [Direct Execution](./decisions/direct-execution.md)

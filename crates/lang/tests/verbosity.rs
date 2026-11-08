@@ -1,3 +1,5 @@
+//! Tests verbosity suffix extraction and interactions with other command suffixes.
+
 use slash_lang::parser::parse;
 use slash_lang::parser::suffixes::strip_verbosity;
 

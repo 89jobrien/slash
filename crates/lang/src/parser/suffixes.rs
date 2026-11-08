@@ -1,3 +1,5 @@
+//! Decodes optionality, verbosity, and urgency from trailing command markers.
+
 use crate::parser::ast::Urgency;
 
 /// Strips trailing `!` markers (urgency). Returns `Some((bare, urgency))` for 0–3, `None` for 4+.

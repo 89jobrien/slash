@@ -1,3 +1,5 @@
+//! Defines execution ports and orchestration for parsed Slash programs.
+
 use serde_json::Value;
 use slash_lang::parser::ast::{Command, Op, Program, Redirection};
 use slashcrux::ExecutionContext;
@@ -74,7 +76,19 @@ pub enum ExecutionError {
 /// Injected into [`Executor`] so that redirect semantics (`>`, `>>`) can be
 /// tested without real filesystem I/O.
 pub trait OutputSink {
+    /// Writes `data` to `path`, replacing any existing contents.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ExecutionError`] when the destination cannot be opened or
+    /// written.
     fn write_truncate(&self, path: &str, data: &[u8]) -> Result<(), ExecutionError>;
+    /// Appends `data` to `path`, creating the destination when needed.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ExecutionError`] when the destination cannot be opened or
+    /// written.
     fn write_append(&self, path: &str, data: &[u8]) -> Result<(), ExecutionError>;
 }
 
@@ -117,6 +131,12 @@ impl OutputSink for FsOutputSink {
 ///   uses it for `&&`/`||` branching but does not propagate it as an error.
 /// - Returning `Err` is a *hard* failure that aborts execution immediately.
 pub trait CommandRunner {
+    /// Runs one command with optional piped input and returns its output.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ExecutionError`] for dispatch failures or command errors that
+    /// should abort the program rather than participate in `&&`/`||` branching.
     fn run(
         &self,
         cmd: &Command,
@@ -126,10 +146,18 @@ pub trait CommandRunner {
 
 /// Port: runs a complete parsed [`Program`] and returns the final output, if any.
 pub trait Execute {
+    /// Runs a parsed program and returns its final pipe value, if any.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ExecutionError`] when command dispatch or output redirection
+    /// fails. Soft command failures remain successful return values and control
+    /// conditional execution internally.
     fn execute(&self, program: &Program) -> Result<Option<PipeValue>, ExecutionError>;
 }
 
 // TODO(streaming-runtime): add incremental execution events and cooperative cancellation.
+// TODO(execution-tracing): expose structured command, branch, redirect, and context lifecycle events.
 
 // ============================================================================
 // ORCHESTRATION ENGINE

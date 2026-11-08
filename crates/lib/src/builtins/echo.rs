@@ -1,3 +1,5 @@
+//! Provides `/echo` text output and piped-input pass-through.
+
 use slash_lang::parser::ast::Arg;
 
 use crate::command::{MethodDef, SlashCommand};

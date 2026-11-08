@@ -1,3 +1,5 @@
+//! Tests whitespace tokenization and operator and redirection classification.
+
 use slash_lang::parser::lexer::{lex, Token};
 
 #[test]

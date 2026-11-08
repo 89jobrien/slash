@@ -1,3 +1,5 @@
+//! Tests urgency extraction from valid and excessive bang suffixes.
+
 use slash_lang::parser::ast::Urgency;
 use slash_lang::parser::suffixes::strip_urgency;
 
