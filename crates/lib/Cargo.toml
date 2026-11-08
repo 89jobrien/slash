@@ -16,7 +16,7 @@ obfsck = ["dep:obfsck-lib"]
 
 [dependencies]
 slash-core = { workspace = true }
-obfsck-lib = { package = "obfsck", git = "https://github.com/89jobrien/obfsck", optional = true }
+obfsck-lib = { package = "obfsck", version = "0.1.0", git = "https://github.com/89jobrien/obfsck", optional = true }
 slash-lang = { workspace = true }
 
 [dev-dependencies]
