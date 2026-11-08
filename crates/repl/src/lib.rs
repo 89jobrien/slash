@@ -1,18 +1,15 @@
 //! Interactive REPL for Slash.
 
 use slash_lib::command::{PrevOutputResolver, SlenvArgResolver};
+use slash_lib::config::{self, LoadedCommands};
 use slash_lib::env::SlenvLoader;
-use slash_lib::executor::{Execute, Executor, PipeValue};
+use slash_lib::executor::{Execute, Executor, PipeValue, WorkflowRunner};
 use slash_lib::parser::parse;
 use slash_lib::registry::CommandRegistry;
 
 /// Runs the interactive REPL loop until Ctrl-D or `exit`/`quit`.
 pub fn run() {
-    let resolver = PrevOutputResolver::new(SlenvArgResolver(SlenvLoader::new(
-        &std::env::current_dir().unwrap_or_default(),
-    )));
-    let registry = CommandRegistry::with_resolver(resolver);
-    let executor = Executor::new(registry);
+    let executor = build_executor();
     let mut editor = build_editor();
 
     while let Some(line) = read_line(&mut editor) {
@@ -39,6 +36,49 @@ pub fn run() {
             continue;
         }
         execute_line(trimmed, &executor);
+    }
+}
+
+type ReplRunner = WorkflowRunner<CommandRegistry<PrevOutputResolver<SlenvArgResolver>>>;
+
+/// Builds the REPL's executor, registering any `primitive` commands and named
+/// `workflow`s discovered via `SLASH_CONFIG` or an ancestor `slash.toml`.
+fn build_executor() -> Executor<ReplRunner> {
+    let cwd = std::env::current_dir().unwrap_or_default();
+    let resolver = PrevOutputResolver::new(SlenvArgResolver(SlenvLoader::new(&cwd)));
+    let mut registry = CommandRegistry::with_resolver(resolver);
+
+    let loaded = load_commands_from_env(&cwd);
+    for primitive in loaded.primitives {
+        registry.register(Box::new(primitive));
+    }
+
+    Executor::new(WorkflowRunner::new(registry, loaded.workflows))
+}
+
+/// Resolves `SLASH_CONFIG`, falling back to discovering `slash.toml` upward
+/// from `cwd`. Returns empty `LoadedCommands` when no config file is found;
+/// prints a warning and returns empty `LoadedCommands` when a config file is
+/// found but fails to load, so a bad config never prevents the REPL from starting.
+fn load_commands_from_env(cwd: &std::path::Path) -> LoadedCommands {
+    let override_path = std::env::var("SLASH_CONFIG")
+        .ok()
+        .map(std::path::PathBuf::from);
+    let empty = || LoadedCommands {
+        workflows: std::collections::HashMap::new(),
+        primitives: Vec::new(),
+    };
+
+    let Some(path) = config::resolve_config_path(cwd, override_path.as_deref()) else {
+        return empty();
+    };
+
+    match config::load_config(&path).and_then(config::build) {
+        Ok(loaded) => loaded,
+        Err(e) => {
+            eprintln!("config error ({}): {e}", path.display());
+            empty()
+        }
     }
 }
 
@@ -85,14 +125,19 @@ fn help_text() -> &'static str {
      /ast <program>     print the parsed AST as JSON without executing\n\
      \n\
      Previous output:\n\
-     $^                 references the last command's output\n"
+     $^                 references the last command's output\n\
+     \n\
+     Config (SLASH_CONFIG or an ancestor slash.toml):\n\
+     named workflows and primitive commands appear in /list once loaded\n"
 }
 
-fn format_commands<A>(executor: &Executor<CommandRegistry<PrevOutputResolver<A>>>) -> String
+fn format_commands<A>(
+    executor: &Executor<WorkflowRunner<CommandRegistry<PrevOutputResolver<A>>>>,
+) -> String
 where
     A: slash_lib::command::ArgResolver,
 {
-    let mut commands: Vec<_> = executor.registry().iter().collect();
+    let mut commands: Vec<_> = executor.registry().inner().iter().collect();
     commands.sort_unstable_by(|left, right| left.name().cmp(right.name()));
 
     let mut out = String::new();
@@ -124,8 +169,10 @@ fn format_ast(input: &str) -> Result<String, String> {
     serde_json::to_string_pretty(&program).map_err(|e| format!("serialization error: {e}"))
 }
 
-fn execute_line<A>(input: &str, executor: &Executor<CommandRegistry<PrevOutputResolver<A>>>)
-where
+fn execute_line<A>(
+    input: &str,
+    executor: &Executor<WorkflowRunner<CommandRegistry<PrevOutputResolver<A>>>>,
+) where
     A: slash_lib::command::ArgResolver,
 {
     match parse(input) {
@@ -133,15 +180,23 @@ where
             Ok(Some(PipeValue::Bytes(b))) => {
                 let text = String::from_utf8_lossy(&b).to_string();
                 print!("{text}");
-                executor.registry().resolver().set_last_output(Some(text));
+                executor
+                    .registry()
+                    .inner()
+                    .resolver()
+                    .set_last_output(Some(text));
             }
             Ok(Some(PipeValue::Context(ctx))) => {
                 let json = ctx.to_json();
                 println!("{json}");
-                executor.registry().resolver().set_last_output(Some(json));
+                executor
+                    .registry()
+                    .inner()
+                    .resolver()
+                    .set_last_output(Some(json));
             }
             Ok(None) => {
-                executor.registry().resolver().set_last_output(None);
+                executor.registry().inner().resolver().set_last_output(None);
             }
             Err(e) => eprintln!("error: {e:?}"),
         },
@@ -155,7 +210,7 @@ where
 #[doc(hidden)]
 pub fn run_line_for_test<A>(
     input: &str,
-    executor: &Executor<CommandRegistry<PrevOutputResolver<A>>>,
+    executor: &Executor<WorkflowRunner<CommandRegistry<PrevOutputResolver<A>>>>,
 ) -> Option<String>
 where
     A: slash_lib::command::ArgResolver,
@@ -172,6 +227,16 @@ where
 mod tests {
     use super::*;
     use slash_lib::command::NoopArgResolver;
+
+    fn test_executor(
+    ) -> Executor<WorkflowRunner<CommandRegistry<PrevOutputResolver<NoopArgResolver>>>> {
+        let resolver = PrevOutputResolver::new(NoopArgResolver);
+        let registry = CommandRegistry::with_resolver(resolver);
+        Executor::new(WorkflowRunner::new(
+            registry,
+            std::collections::HashMap::new(),
+        ))
+    }
 
     #[test]
     fn is_exit_command_accepts_bare_and_slash_forms() {
@@ -195,9 +260,7 @@ mod tests {
 
     #[test]
     fn format_commands_lists_builtins_sorted_with_methods() {
-        let resolver = PrevOutputResolver::new(NoopArgResolver);
-        let registry = CommandRegistry::with_resolver(resolver);
-        let executor = Executor::new(registry);
+        let executor = test_executor();
         let listing = format_commands(&executor);
         assert!(listing.contains("/echo"));
         assert!(listing.contains("/read"));
@@ -221,19 +284,47 @@ mod tests {
 
     #[test]
     fn run_line_executes_and_returns_output() {
-        let resolver = PrevOutputResolver::new(NoopArgResolver);
-        let registry = CommandRegistry::with_resolver(resolver);
-        let executor = Executor::new(registry);
+        let executor = test_executor();
         let output = run_line_for_test("/echo(hi)", &executor);
         assert_eq!(output, Some("hi\n".to_string()));
     }
 
     #[test]
     fn run_line_returns_none_on_parse_error() {
-        let resolver = PrevOutputResolver::new(NoopArgResolver);
-        let registry = CommandRegistry::with_resolver(resolver);
-        let executor = Executor::new(registry);
+        let executor = test_executor();
         let output = run_line_for_test("/echo(unclosed", &executor);
         assert_eq!(output, None);
+    }
+
+    #[test]
+    fn config_driven_workflow_runs_via_slash_config_env() {
+        let dir =
+            std::env::temp_dir().join(format!("slash-repl-config-driven-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let config_path = dir.join("slash.toml");
+        std::fs::write(
+            &config_path,
+            r#"
+                [[command]]
+                kind = "workflow"
+                name = "greet"
+                program = "/echo(hi)"
+            "#,
+        )
+        .unwrap();
+
+        // SAFETY: nextest runs each test in its own process, so this does not
+        // race with other tests' environment reads/writes.
+        unsafe {
+            std::env::set_var("SLASH_CONFIG", &config_path);
+        }
+        let executor = build_executor();
+        let output = run_line_for_test("/greet", &executor);
+        unsafe {
+            std::env::remove_var("SLASH_CONFIG");
+        }
+
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(output, Some("hi\n".to_string()));
     }
 }
