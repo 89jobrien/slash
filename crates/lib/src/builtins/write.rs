@@ -1,3 +1,5 @@
+//! Provides `/write` overwrite and append operations for piped input.
+
 use slash_lang::parser::ast::Arg;
 
 use crate::command::{MethodDef, SlashCommand};

@@ -41,7 +41,7 @@ suffix.
 
 ### Urgency (trailing `!` suffix)
 
-```
+```text
 /build!    # Low urgency
 /build!!   # Medium urgency
 /build!!!  # High urgency
@@ -49,7 +49,7 @@ suffix.
 
 ### Builder-chain arguments
 
-```
+```text
 /deploy.env(prod).region(us-east-1)
 ```
 
@@ -57,13 +57,13 @@ suffix.
 
 `/cmd?` marks a command optional. When optional commands are piped together, their outputs accumulate into a `slashcrux::ExecutionContext`, which is serialized to JSON and passed to the first non-optional command.
 
-```
+```text
 /fetch? | /validate? | /deploy
 ```
 
 ### Operators
 
-```
+```text
 /build && /test          # on success, run /test with /build output as initial input
 /build || /fallback      # on failure, run /fallback with /build output as initial input
 /generate | /format      # pipe stdout

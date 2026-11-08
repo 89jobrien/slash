@@ -1,3 +1,5 @@
+//! Defines the serializable AST for Slash programs, pipelines, and commands.
+
 /// The root of a parsed slash-command program.
 ///
 /// A program is a sequence of [`Pipeline`]s connected by `&&` / `||` operators.
@@ -146,6 +148,8 @@ pub enum Redirection {
 }
 
 impl Command {
+    /// Creates a command with the supplied name and priority, leaving all other
+    /// syntax-derived fields at their defaults.
     pub fn new(name: String, priority: Priority) -> Self {
         Self {
             raw: String::new(),

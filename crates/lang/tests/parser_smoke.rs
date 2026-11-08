@@ -1,3 +1,5 @@
+//! Smoke-tests parsing a single command with an argument.
+
 use slash_lang::parser::ast::Priority;
 use slash_lang::parser::parse;
 

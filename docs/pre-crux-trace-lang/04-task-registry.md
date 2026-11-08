@@ -12,7 +12,7 @@ from exactly where you left off.
 
 A long-running agent does this:
 
-```
+```text
 plan  ->  step 1  ->  step 2  ->  [crash]
 ```
 
@@ -218,7 +218,7 @@ that refuses to replay at all.
 
 Put it together and a task goes through six observable states:
 
-```
+```text
 Submitted  ->  Running  ->  Checkpointed  ->  [crash]
                                                  |
                                                  v

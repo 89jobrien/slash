@@ -1,6 +1,6 @@
 [package]
 name = "slash-testing"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "Proptest strategies and harness configuration for testing slash-command language parsers"
 readme = "../../README.md"

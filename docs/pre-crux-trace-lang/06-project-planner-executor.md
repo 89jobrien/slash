@@ -10,7 +10,7 @@ vocabulary.
 
 ## The system we're building
 
-```
+```text
       goal: "Ship v2 of the checkout API"
                     |
                     v
@@ -32,7 +32,7 @@ Two agents. One registry. One CLI that drives them.
 
 ## Scaffold
 
-```
+```text
 trip-planner/
 |- Cargo.toml
 |- src/

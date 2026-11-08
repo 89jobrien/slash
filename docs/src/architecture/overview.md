@@ -8,8 +8,6 @@ slash-cmd ---> slash-lib ---> slash-core ---> slash-lang
                   +------------------------------+
 slash-testing -----------------------------------> slash-lang
 slash-testing --dev------------------------------> slash-lib
-slash-lang --dev---------------------------------> slash-testing
-slash-lib --dev----------------------------------> slash-testing
 ```
 
 Arrows point from each crate to its dependency. Edges marked `--dev` are development dependencies.
@@ -50,13 +48,13 @@ The five product crates explicitly use Rust edition 2021. The workspace default 
 
 ## Ports and Adapters
 
-| Port            | Default adapter        | Boundary                                      |
-| --------------- | ---------------------- | --------------------------------------------- |
-| `ArgResolver`   | `SlenvArgResolver`      | Parsed segments to runtime strings            |
-| `CommandRunner` | `CommandRegistry`       | Parsed commands to command implementations   |
-| `OutputSink`    | `FsOutputSink`           | Redirected bytes to a destination             |
-| `SlashCommand`  | Builtin command structs | One command invocation to `CommandOutput`     |
-| `Execute`       | `Executor`               | Complete `Program` to optional final output   |
+| Port            | Default adapter         | Boundary                                    |
+| --------------- | ----------------------- | ------------------------------------------- |
+| `ArgResolver`   | `SlenvArgResolver`      | Parsed segments to runtime strings          |
+| `CommandRunner` | `CommandRegistry`       | Parsed commands to command implementations  |
+| `OutputSink`    | `FsOutputSink`          | Redirected bytes to a destination           |
+| `SlashCommand`  | Builtin command structs | One command invocation to `CommandOutput`   |
+| `Execute`       | `Executor`              | Complete `Program` to optional final output |
 
 This split keeps orchestration independent from files, subprocesses, and application-specific
 command sets. Tests use capturing runners and in-memory sinks instead of exercising unrelated I/O.

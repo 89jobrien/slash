@@ -199,7 +199,7 @@ analysis, and future interpolation syntax.
 
 5. Verify:
 
-   ```
+   ```text
    cargo nextest run -p slash-lang -- segment   → all green
    cargo clippy -p slash-lang -- -D warnings    → zero warnings
    ```
@@ -227,7 +227,7 @@ analysis, and future interpolation syntax.
 
 3. Verify:
 
-   ```
+   ```text
    cargo nextest run -p slash-lang    → all green
    cargo clippy -p slash-lang -- -D warnings  → zero warnings
    ```
@@ -388,7 +388,7 @@ Note: Tasks 1 and 2 are co-dependent — implement together in one commit.
 
 5. Verify:
 
-   ```
+   ```text
    cargo nextest run -p slash-lang    → all green
    cargo clippy -p slash-lang -- -D warnings  → zero warnings
    ```
@@ -525,7 +525,7 @@ Note: Tasks 1 and 2 are co-dependent — implement together in one commit.
 
 7. Verify:
 
-   ```
+   ```text
    cargo nextest run -p slash-lang    → all green
    cargo clippy -p slash-lang -- -D warnings  → zero warnings
    ```
@@ -603,7 +603,7 @@ Note: Tasks 1 and 2 are co-dependent — implement together in one commit.
 
 4. Verify:
 
-   ```
+   ```text
    cargo nextest run -p slash-lib    → all green
    cargo clippy -p slash-lib -- -D warnings  → zero warnings
    ```
@@ -630,7 +630,7 @@ Note: Tasks 1 and 2 are co-dependent — implement together in one commit.
 
 2. Verify:
 
-   ```
+   ```text
    cargo nextest run -p slash-core    → all green
    cargo clippy -p slash-core -- -D warnings  → zero warnings
    ```
@@ -662,7 +662,7 @@ Note: Tasks 1 and 2 are co-dependent — implement together in one commit.
 
 3. Verify:
 
-   ```
+   ```text
    cargo nextest run -p slash-testing    → all green
    cargo clippy -p slash-testing -- -D warnings  → zero warnings
    ```
@@ -710,7 +710,7 @@ T8 (independent, can land anytime)
 
 After all tasks:
 
-```
+```text
 cargo nextest run --workspace    → all green
 cargo clippy --workspace --all-targets -- -D warnings  → zero warnings
 cargo fmt --all -- --check       → clean

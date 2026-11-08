@@ -1,3 +1,5 @@
+//! Runs `/exec` subprocesses with optional piped input and verbose stderr.
+
 use std::process::Command as Proc;
 use std::process::Stdio;
 

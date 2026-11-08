@@ -1,3 +1,5 @@
+//! Verifies dispatch, gating, piping, and optional-command context semantics.
+
 use std::cell::RefCell;
 use std::collections::HashMap;
 

@@ -1,3 +1,5 @@
+//! Tests end-to-end parsing of pipelines, suffixes, arguments, and redirections.
+
 use slash_lang::parser::ast::{Op, Priority, Urgency};
 use slash_lang::parser::parse;
 

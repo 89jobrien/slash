@@ -1,3 +1,5 @@
+//! End-to-end tests for the `slash` command-line interface.
+
 use std::process::Command;
 
 fn slash() -> Command {
@@ -51,4 +53,32 @@ fn ast_json_does_not_execute_the_program() {
     assert!(output.status.success());
     assert!(!dir.join("forbidden").exists());
     std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn list_takes_precedence_over_ast_json() {
+    let output = slash()
+        .args(["--ast-json", "/echo(ignored)", "--list"])
+        .output()
+        .unwrap();
+
+    assert!(output.status.success());
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    assert!(stdout.lines().any(|line| line == "/echo .text(value)"));
+    assert!(!stdout.trim_start().starts_with('{'));
+}
+
+#[test]
+fn ast_json_is_not_redacted() {
+    let output = slash()
+        .args(["--redact", "--ast-json", "/echo(sk-example)"])
+        .output()
+        .unwrap();
+
+    assert!(output.status.success());
+    let ast: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(
+        ast["pipelines"][0]["commands"][0]["primary"][0]["Literal"],
+        "sk-example"
+    );
 }

@@ -1,3 +1,5 @@
+//! Parses primary arguments and dotted builder chains from command tokens.
+
 use crate::parser::ast::Arg;
 use crate::parser::segment::{segment, Segment};
 

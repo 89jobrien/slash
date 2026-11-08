@@ -1,3 +1,5 @@
+//! Built-in command implementations and their default registry set.
+
 mod echo;
 mod exec;
 mod find;

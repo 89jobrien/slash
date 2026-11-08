@@ -1,3 +1,5 @@
+//! Defines errors for invalid command syntax and pipeline structure.
+
 use thiserror::Error;
 
 #[derive(Debug, Clone, PartialEq, Error)]

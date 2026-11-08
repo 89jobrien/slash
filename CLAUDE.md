@@ -20,14 +20,14 @@ The workspace provides parsing and execution layers.
 
 ### Workspace Crates
 
-| Crate           | Role                                                             |
-| --------------- | ---------------------------------------------------------------- |
-| `slash-lang`    | Lexer, parser, AST                                               |
-| `slash-lib`     | Executor facade, `SlashCommand`, registry, 5-6 builtins          |
-| `slash-core`    | Command ports, environment resolution, execution engine        |
-| `slash-cmd`     | CLI binary                                                       |
-| `slash-testing` | Proptest strategies and harness                                  |
-| `xtask`         | Edition-2024 shim that delegates `cargo xtask` to `taskit`       |
+| Crate           | Role                                                       |
+| --------------- | ---------------------------------------------------------- |
+| `slash-lang`    | Lexer, parser, AST                                         |
+| `slash-lib`     | Executor facade, `SlashCommand`, registry, 5-6 builtins    |
+| `slash-core`    | Command ports, environment resolution, execution engine    |
+| `slash-cmd`     | CLI binary                                                 |
+| `slash-testing` | Proptest strategies and harness                            |
+| `xtask`         | Edition-2024 shim that delegates `cargo xtask` to `taskit` |
 
 **Optional context:** `slashcrux` provides the `ExecutionContext` used to
 accumulate optional command outputs.
@@ -46,7 +46,7 @@ accumulate optional command outputs.
 The `obfsck` builtin is behind a cargo feature flag (`default = ["obfsck"]`).
 Build without it: `cargo build -p slash-lib --no-default-features`.
 
-### Key design constraints:
+### Key design constraints
 
 - Tokenization uses ASCII whitespace outside balanced parentheses — no quoting or escaping.
   Variable references (`$KEY`, `${KEY}`) are recognized structurally at
@@ -117,3 +117,5 @@ A non-optional command in the middle of a pipe receives raw `Bytes`
 2. `.env`
 3. Encrypted `.env` via `dotenvx get`
 4. Process environment (fallback)
+
+@OPAVS.md

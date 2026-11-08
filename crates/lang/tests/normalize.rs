@@ -1,3 +1,5 @@
+//! Tests command-name normalization and test ID extraction.
+
 use slash_lang::parser::normalize::{normalize_name, parse_test_id};
 
 #[test]

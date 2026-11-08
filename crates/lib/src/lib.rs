@@ -1,3 +1,20 @@
+//! High-level facade for parsing and executing Slash command programs.
+//!
+//! This crate combines the `slash-lang` parser with `slash-core` execution ports,
+//! a [`registry::CommandRegistry`], and the default built-in commands. Applications
+//! can use the defaults directly or register additional `SlashCommand`
+//! implementations while retaining the same pipeline and conditional semantics.
+//!
+//! # Parsing a program
+//!
+//! ```rust
+//! # fn main() -> Result<(), Box<dyn std::error::Error>> {
+//! let program = slash_lib::parser::parse("/echo(hello)")?;
+//! assert_eq!(program.pipelines[0].commands[0].name, "echo");
+//! # Ok(())
+//! # }
+//! ```
+
 pub mod builtins;
 pub mod registry;
 
