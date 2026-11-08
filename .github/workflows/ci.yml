@@ -34,7 +34,6 @@ jobs:
         run: cargo xtask ci --fail-fast
 
   coverage:
-    # TODO(workspace-coverage): enforce coverage across parser, core runtime, CLI, and facade crates.
     name: Coverage
     runs-on: ubuntu-latest
     steps:
@@ -51,7 +50,19 @@ jobs:
       - uses: Swatinem/rust-cache@v2
 
       - name: Enforce slash-lib line coverage
-        run: cargo llvm-cov nextest -p slash-lib --fail-under-lines 80
+        run: cargo llvm-cov nextest -p slash-lib --fail-under-lines 90
+
+      - name: Enforce slash-lang line coverage
+        run: cargo llvm-cov nextest -p slash-lang --fail-under-lines 90
+
+      - name: Enforce slash-core line coverage
+        run: cargo llvm-cov nextest -p slash-core --fail-under-lines 90
+
+      - name: Enforce slash-cmd line coverage
+        run: cargo llvm-cov nextest -p slash-cmd --fail-under-lines 90
+
+      - name: Enforce slash-cmd line coverage
+        run: cargo llvm-cov nextest -p slash-cmd --fail-under-lines 80
 
   msrv:
     name: Rust 1.88 MSRV
