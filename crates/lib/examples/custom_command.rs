@@ -39,6 +39,7 @@ impl SlashCommand for GreetCommand {
                     .map(|s| match s {
                         slash_lang::parser::segment::Segment::Literal(l) => l.as_str().to_owned(),
                         slash_lang::parser::segment::Segment::VarRef(k) => k.as_str().to_owned(),
+                        slash_lang::parser::segment::Segment::PrevOutput => "$^".to_string(),
                     })
                     .collect::<String>()
             })
