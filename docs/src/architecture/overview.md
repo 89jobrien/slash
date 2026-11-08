@@ -8,8 +8,6 @@ slash-cmd ---> slash-lib ---> slash-core ---> slash-lang
                   +------------------------------+
 slash-testing -----------------------------------> slash-lang
 slash-testing --dev------------------------------> slash-lib
-slash-lang --dev---------------------------------> slash-testing
-slash-lib --dev----------------------------------> slash-testing
 ```
 
 Arrows point from each crate to its dependency. Edges marked `--dev` are development dependencies.

@@ -16,4 +16,3 @@ thiserror = { workspace = true }
 
 [dev-dependencies]
 proptest = { workspace = true }
-slash-testing = { workspace = true }

@@ -2108,7 +2108,6 @@ version = "0.2.0"
 dependencies = [
  "proptest",
  "serde",
- "slash-testing",
  "thiserror 2.0.18",
 ]
 
@@ -2119,7 +2118,6 @@ dependencies = [
  "obfsck",
  "slash-core",
  "slash-lang",
- "slash-testing",
 ]
 
 [[package]]
