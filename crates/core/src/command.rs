@@ -104,7 +104,104 @@ impl ArgResolver for NoopArgResolver {
             .map(|s| match s {
                 Segment::Literal(lit) => lit.as_str(),
                 Segment::VarRef(key) => key.as_str(),
+                Segment::PrevOutput => "$^",
             })
             .collect()
+    }
+}
+
+/// Adapter: resolves [`Segment::PrevOutput`] to the most recent command
+/// output, delegating all other segments to an inner [`ArgResolver`].
+pub struct PrevOutputResolver<A: ArgResolver> {
+    inner: A,
+    last_output: std::cell::RefCell<Option<String>>,
+}
+
+impl<A: ArgResolver> PrevOutputResolver<A> {
+    /// Wrap `inner`, starting with no previous output.
+    pub fn new(inner: A) -> Self {
+        Self {
+            inner,
+            last_output: std::cell::RefCell::new(None),
+        }
+    }
+
+    /// Replace the stored previous-output value (e.g. after each REPL line).
+    pub fn set_last_output(&self, value: Option<String>) {
+        *self.last_output.borrow_mut() = value;
+    }
+}
+
+impl<A: ArgResolver> ArgResolver for PrevOutputResolver<A> {
+    fn resolve(&self, segments: &[Segment]) -> String {
+        let mut result = String::new();
+        let mut run_start = 0;
+
+        for (i, seg) in segments.iter().enumerate() {
+            if matches!(seg, Segment::PrevOutput) {
+                if i > run_start {
+                    result.push_str(&self.inner.resolve(&segments[run_start..i]));
+                }
+                result.push_str(self.last_output.borrow().as_deref().unwrap_or(""));
+                run_start = i + 1;
+            }
+        }
+
+        if run_start < segments.len() {
+            result.push_str(&self.inner.resolve(&segments[run_start..]));
+        }
+
+        result
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use slash_lang::parser::segment::Segment;
+
+    #[test]
+    fn noop_resolver_renders_prev_output_as_literal_marker() {
+        let resolver = NoopArgResolver;
+        let result = resolver.resolve(&[Segment::PrevOutput]);
+        assert_eq!(result, "$^");
+    }
+
+    #[test]
+    fn prev_output_resolver_resolves_marker() {
+        let resolver = PrevOutputResolver::new(NoopArgResolver);
+        resolver.set_last_output(Some("hello".to_string()));
+        let result = resolver.resolve(&[Segment::PrevOutput]);
+        assert_eq!(result, "hello");
+    }
+
+    #[test]
+    fn prev_output_resolver_empty_when_unset() {
+        let resolver = PrevOutputResolver::new(NoopArgResolver);
+        let result = resolver.resolve(&[Segment::PrevOutput]);
+        assert_eq!(result, "");
+    }
+
+    #[test]
+    fn prev_output_resolver_delegates_non_prev_segments() {
+        let resolver = PrevOutputResolver::new(NoopArgResolver);
+        let result = resolver.resolve(&[
+            Segment::Literal("x=".to_string()),
+            Segment::VarRef("FOO".to_string()),
+        ]);
+        assert_eq!(result, "x=FOO");
+    }
+
+    #[test]
+    fn prev_output_resolver_mixes_prev_and_other_segments() {
+        let resolver = PrevOutputResolver::new(NoopArgResolver);
+        resolver.set_last_output(Some("prev".to_string()));
+        let result = resolver.resolve(&[
+            Segment::Literal("a=".to_string()),
+            Segment::PrevOutput,
+            Segment::Literal(" b=".to_string()),
+            Segment::VarRef("FOO".to_string()),
+        ]);
+        assert_eq!(result, "a=prev b=FOO");
     }
 }

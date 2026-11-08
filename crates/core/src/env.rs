@@ -90,6 +90,7 @@ impl SlenvLoader {
                         result.push_str(key);
                     }
                 }
+                Segment::PrevOutput => {}
             }
         }
         result
@@ -297,6 +298,14 @@ fn looks_like_secret(value: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn resolve_segments_prev_output_is_empty() {
+        use slash_lang::parser::segment::Segment;
+        let loader = SlenvLoader::empty();
+        let result = loader.resolve_segments(&[Segment::PrevOutput]);
+        assert_eq!(result, "");
+    }
 
     #[test]
     fn resolve_from_vars() {
