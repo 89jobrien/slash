@@ -23,6 +23,10 @@ pub fn run() {
         if trimmed == "exit" || trimmed == "quit" {
             break;
         }
+        if trimmed == "help" || trimmed == "/help" {
+            print!("{}", help_text());
+            continue;
+        }
         execute_line(trimmed, &executor);
     }
 }
@@ -53,6 +57,19 @@ fn read_line(editor: &mut reedline::Reedline) -> Option<String> {
         Ok(_) => None,
         Err(_) => None,
     }
+}
+
+fn help_text() -> &'static str {
+    "slash REPL\n\
+     \n\
+     Commands:\n\
+     /help              show this message\n\
+     exit, quit         leave the REPL\n\
+     \n\
+     Previous output:\n\
+     $^                 references the last command's output\n\
+     \n\
+     Use /list from the slash-cmd binary (slash --list) to see registered commands.\n"
 }
 
 fn execute_line<A>(input: &str, executor: &Executor<CommandRegistry<PrevOutputResolver<A>>>)
@@ -103,6 +120,15 @@ where
 mod tests {
     use super::*;
     use slash_lib::command::NoopArgResolver;
+
+    #[test]
+    fn help_text_lists_exit_quit_and_prev_output() {
+        let text = help_text();
+        assert!(text.contains("exit"));
+        assert!(text.contains("quit"));
+        assert!(text.contains("$^"));
+        assert!(text.contains("/help"));
+    }
 
     #[test]
     fn run_line_executes_and_returns_output() {
