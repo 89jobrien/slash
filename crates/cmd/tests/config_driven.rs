@@ -40,3 +40,34 @@ fn config_flag_registers_and_runs_a_named_workflow() {
     assert_eq!(output.stdout, b"hi\n");
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn config_driven_workflow_output_matches_literal_invocation() {
+    let dir = temp_dir("roundtrip");
+    let config_path = dir.join("slash.toml");
+    let program = "/read(Cargo.toml) | /echo";
+    std::fs::write(
+        &config_path,
+        format!(
+            r#"
+                [[command]]
+                kind = "workflow"
+                name = "pipeline"
+                program = "{program}"
+            "#
+        ),
+    )
+    .unwrap();
+
+    let via_config = slash()
+        .args(["--config", config_path.to_str().unwrap(), "/pipeline"])
+        .output()
+        .unwrap();
+
+    let literal = slash().args([program]).output().unwrap();
+
+    assert!(via_config.status.success());
+    assert!(literal.status.success());
+    assert_eq!(via_config.stdout, literal.stdout);
+    std::fs::remove_dir_all(dir).unwrap();
+}
