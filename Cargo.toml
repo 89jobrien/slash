@@ -2,7 +2,7 @@
 members = [
     "crates/lang",
     "crates/lib",
-    "crates/cmd",
+    "crates/slash",
     "crates/testing",
     "crates/core",
     "xtask"

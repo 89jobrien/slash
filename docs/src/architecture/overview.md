@@ -3,7 +3,7 @@
 Slash separates language parsing from execution and keeps command implementations behind ports.
 
 ```text
-slash-cmd ---> slash-lib ---> slash-core ---> slash-lang
+slash ---> slash-lib ---> slash-core ---> slash-lang
                   |                              ^
                   +------------------------------+
 slash-testing -----------------------------------> slash-lang
@@ -17,7 +17,7 @@ Arrows point from each crate to its dependency. Edges marked `--dev` are develop
 | `slash-lang`    | Lexer, parser, AST, normalization, suffix handling, and parse errors |
 | `slash-core`    | Command ports, environment resolution, pipe values, execution        |
 | `slash-lib`     | Public facade, builtin commands, and `CommandRegistry` dispatch      |
-| `slash-cmd`     | CLI composition root and optional final-output redaction             |
+| `slash`         | CLI composition root and optional final-output redaction             |
 | `slash-testing` | Shared proptest profiles and parser property tests                   |
 | `xtask`         | Development shim that delegates `cargo xtask` arguments to `taskit`  |
 
@@ -28,7 +28,7 @@ Arrows point from each crate to its dependency. Edges marked `--dev` are develop
    commands, and redirection.
 3. `slash_lib::registry::CommandRegistry` resolves arguments, validates builder methods, and
    dispatches each command to a `SlashCommand` implementation.
-4. `slash-cmd` wires the parser, registry, environment loader, executor, and output redaction
+4. `slash` wires the parser, registry, environment loader, executor, and output redaction
    together.
 
 `CommandRunner`, `OutputSink`, and `ArgResolver` are ports. Production adapters provide builtin
@@ -39,7 +39,7 @@ dispatch, filesystem redirection, and `.slenv` resolution; tests can inject alte
 - `slash-lang` has no runtime dependency on the other product crates.
 - `slash-core` depends on the AST and on `slashcrux::ExecutionContext`, but not on builtins.
 - `slash-lib` adapts core ports to the builtin registry and re-exports selected APIs.
-- `slash-cmd` is the composition root; no library crate depends on the CLI.
+- `slash` is the composition root; no library crate depends on the CLI.
 - `slash-testing` depends on `slash-lang` for reusable parser test support and uses `slash-lib`
   only in its own tests.
 

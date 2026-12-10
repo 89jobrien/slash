@@ -36,7 +36,7 @@
 - [slash-testing](./crates/slash-testing.md)
 - [slash-lib](./crates/slash-lib.md)
 - [slash-core](./crates/slash-core.md)
-- [slash-cmd](./crates/slash-cmd.md)
+- [slash](./crates/slash.md)
 - [xtask](./crates/xtask.md)
 
 ## Reference

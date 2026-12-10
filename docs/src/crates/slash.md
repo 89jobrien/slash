@@ -1,6 +1,6 @@
-# slash-cmd
+# slash
 
-`slash-cmd` provides the `slash` binary and wires together parsing, environment resolution,
+`slash` provides the `slash` binary and wires together parsing, environment resolution,
 builtin dispatch, execution, and optional final-output redaction.
 
 ## Usage
@@ -14,8 +14,8 @@ slash --ast-json <command-string>
 When running from the workspace:
 
 ```sh
-cargo run -p slash-cmd -- '/echo(hello world)'
-cargo run -p slash-cmd -- '/echo(one) | /write(/tmp/slash-output.txt)'
+cargo run -p slash -- '/echo(hello world)'
+cargo run -p slash -- '/echo(one) | /write(/tmp/slash-output.txt)'
 ```
 
 Quote the command string in a shell so operators such as `|`, `&&`, and `>` reach Slash rather
@@ -24,7 +24,7 @@ than being interpreted by the shell.
 | Setting             | Effect                                               |
 | ------------------- | ---------------------------------------------------- |
 | `--redact`          | Redact the final output at the standard obfsck level |
-| `--list`            | List registered commands and accepted methods       |
+| `--list`            | List registered commands and accepted methods        |
 | `--ast-json`        | Print the parsed AST as JSON without executing it    |
 | `SLASH_REDACT=1`    | Enable final-output redaction without the flag       |
 | `SLASH_REDACT=true` | Enable final-output redaction without the flag       |
@@ -50,5 +50,5 @@ The CLI constructs these concrete adapters for every invocation:
 The current executor does not return context values to the CLI. A terminal non-optional command
 receives optional context as JSON bytes, while an all-optional pipeline returns no output.
 
-`slash-cmd` always depends on `obfsck` for final-output redaction, independently of the optional
+`slash` always depends on `obfsck` for final-output redaction, independently of the optional
 `slash-lib` builtin feature.

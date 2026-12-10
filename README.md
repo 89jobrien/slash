@@ -1,4 +1,5 @@
 <!-- cargo-rail-ci badge start -->
+
 [![cargo-rail-ci](https://github.com/89jobrien/slash/actions/workflows/cargo-rail-ci.yml/badge.svg?branch=main&event=push)](https://github.com/89jobrien/slash/actions/workflows/cargo-rail-ci.yml)
 <!-- cargo-rail-ci badge end -->
 
@@ -10,14 +11,14 @@ orchestration module.
 
 ## Crates
 
-| Crate                             | Description                                                   |
-| --------------------------------- | ------------------------------------------------------------- |
-| [`slash-lang`](crates/lang)       | Lexer, parser, and AST                                        |
-| [`slash-lib`](crates/lib)         | Command registry, executor facade, and 5-6 builtins          |
-| [`slash-core`](crates/core)       | Command ports, environment resolution, and execution engine   |
-| [`slash-cmd`](crates/cmd)         | CLI binary (`slash`)                                          |
-| [`slash-testing`](crates/testing) | Proptest strategies and harness                               |
-| [`xtask`](xtask)                  | `cargo xtask` shim that delegates to `taskit`                  |
+| Crate                             | Description                                                 |
+| --------------------------------- | ----------------------------------------------------------- |
+| [`slash-lang`](crates/lang)       | Lexer, parser, and AST                                      |
+| [`slash-lib`](crates/lib)         | Command registry, executor facade, and 5-6 builtins         |
+| [`slash-core`](crates/core)       | Command ports, environment resolution, and execution engine |
+| [`slash`](crates/slash)           | CLI binary (`slash`)                                        |
+| [`slash-testing`](crates/testing) | Proptest strategies and harness                             |
+| [`xtask`](xtask)                  | `cargo xtask` shim that delegates to `taskit`               |
 
 Optional command outputs use `ExecutionContext` from the
 [`slashcrux`](https://crates.io/crates/slashcrux) crate.
@@ -87,13 +88,13 @@ Build without obfsck: `cargo build -p slash-lib --no-default-features`
 
 Builder methods supported by the bundled commands:
 
-| Command   | Method                    | Purpose                         |
-| --------- | ------------------------- | ------------------------------- |
-| `/echo`   | `.text(value)`            | Emit method text                |
-| `/write`  | `.append`                 | Append instead of overwrite     |
-| `/exec`   | `.verbose`                | Forward captured stderr         |
-| `/find`   | `.content(value)`         | Filter matching files by text   |
-| `/obfsck` | `.level(value)`           | Select minimal/standard/paranoid |
+| Command   | Method            | Purpose                          |
+| --------- | ----------------- | -------------------------------- |
+| `/echo`   | `.text(value)`    | Emit method text                 |
+| `/write`  | `.append`         | Append instead of overwrite      |
+| `/exec`   | `.verbose`        | Forward captured stderr          |
+| `/find`   | `.content(value)` | Filter matching files by text    |
+| `/obfsck` | `.level(value)`   | Select minimal/standard/paranoid |
 
 ## Usage
 
@@ -109,10 +110,10 @@ println!("{program:#?}");
 Run a command through the bundled CLI:
 
 ```bash
-cargo run -p slash-cmd -- '/echo(hello world)'
-cargo run -p slash-cmd -- --redact '/obfsck(sk-example)'
-cargo run -p slash-cmd -- --list
-cargo run -p slash-cmd -- --ast-json '/Build.target(release)! | /echo'
+cargo run -p slash -- '/echo(hello world)'
+cargo run -p slash -- --redact '/obfsck(sk-example)'
+cargo run -p slash -- --list
+cargo run -p slash -- --ast-json '/Build.target(release)! | /echo'
 ```
 
 Use `slash --list` to inspect registered commands and their accepted methods. Use

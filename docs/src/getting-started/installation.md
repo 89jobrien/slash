@@ -11,10 +11,10 @@ cd slash
 cargo build --all-targets
 ```
 
-The CLI binary is named `slash` and belongs to the `slash-cmd` package:
+The CLI binary is named `slash` and belongs to the `slash` package:
 
 ```sh
-cargo run -p slash-cmd -- '/echo(hello)'
+cargo run -p slash -- '/echo(hello)'
 ```
 
 Commands should be quoted when entered through a shell. Otherwise the shell may consume `|`,

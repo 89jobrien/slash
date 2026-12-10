@@ -4,7 +4,7 @@ crates = [
   { dir = "crates/testing", pkg = "slash-testing" },
   { dir = "crates/lib", pkg = "slash-lib" },
   { dir = "crates/core", pkg = "slash-core" },
-  { dir = "crates/cmd", pkg = "slash-cmd" },
+  { dir = "crates/slash", pkg = "slash" },
 ]
 # offline_skip = "test(/.*network.*/)"
 
@@ -19,7 +19,7 @@ dependents = ["slash-testing", "slash-lib", "slash-core"]
 
 [[workspace.propagation]]
 source = "slash-lib"
-dependents = ["slash-testing", "slash-cmd"]
+dependents = ["slash-testing", "slash"]
 
 [[workspace.propagation]]
 source = "slash-testing"

@@ -33,7 +33,7 @@ slash/
 │   ├── lang/      # Lexer, parser, AST — command tokenization & parsing
 │   ├── lib/       # Executor, SlashCommand trait, CommandRegistry, builtins
 │   ├── core/      # Command ports, environment resolution, execution engine
-│   ├── cmd/       # CLI binary (slash-cmd)
+│   ├── cmd/       # CLI binary (slash)
 │   └── testing/   # Proptest strategies and test harness
 ├── fuzz/          # Fuzzing targets
 ├── Cargo.toml     # Workspace config
@@ -79,18 +79,18 @@ refactor(executor): simplify pipe context handling
 ## Core Data Structures
 
 | Type                 | Module       | Role                                             |
-| -------------------- | ------------ | ------------------------------------------------- |
-| `Program`            | `slash-lang` | Root AST containing `Vec<Pipeline>`               |
-| `Pipeline`           | `slash-lang` | Commands chained by `|` / `|&`                    |
-| `Command`            | `slash-lang` | Single slash-command with optional pipe/redirect  |
-| `ExecutionContext`   | `slashcrux`  | Shared context for optional-command accumulation  |
-| `SlashCommand` trait | `slash-lib`  | Trait for command implementations                 |
-| `CommandRegistry`    | `slash-lib`  | Registry of builtins and user commands            |
+| -------------------- | ------------ | ------------------------------------------------ |
+| `Program`            | `slash-lang` | Root AST containing `Vec<Pipeline>`              |
+| `Pipeline`           | `slash-lang` | Commands chained by `                            | `/` | &`  |
+| `Command`            | `slash-lang` | Single slash-command with optional pipe/redirect |
+| `ExecutionContext`   | `slashcrux`  | Shared context for optional-command accumulation |
+| `SlashCommand` trait | `slash-lib`  | Trait for command implementations                |
+| `CommandRegistry`    | `slash-lib`  | Registry of builtins and user commands           |
 
 ## Builtin Commands
 
-| Command   | Feature | Description            | Source                   |
-| --------- | ------- | ---------------------- | ------------------------ |
+| Command   | Feature | Description            | Source                    |
+| --------- | ------- | ---------------------- | ------------------------- |
 | `/echo`   | always  | Produce text output    | `crates/lib/src/builtins` |
 | `/read`   | always  | Read file contents     | `crates/lib/src/builtins` |
 | `/write`  | always  | Write stdin to file    | `crates/lib/src/builtins` |
@@ -107,7 +107,7 @@ Build without obfsck: `cargo build -p slash-lib --no-default-features`
    - Parser/lexer changes → `slash-lang`
    - Builtin or executor → `slash-lib`
    - Command ports, environment, or executor internals → `slash-core`
-   - CLI → `slash-cmd`
+   - CLI → `slash`
    - Tests → `slash-testing`
 3. **Write tests first** — unit tests in `mod tests {}`, property tests in
    `slash-testing`

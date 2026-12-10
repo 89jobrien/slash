@@ -1,6 +1,6 @@
-# `slash-cmd`
+# `slash`
 
-`slash-cmd` provides the `slash` binary for parsing and executing Slash command strings. It is the
+This package provides the `slash` binary for parsing and executing Slash command strings. It is the
 workspace's command-line composition root: it creates `SlenvLoader`, `CommandRegistry`, and
 `Executor`, then writes the final bytes or context JSON to stdout.
 
@@ -9,11 +9,11 @@ workspace's command-line composition root: it creates `SlenvLoader`, `CommandReg
 Run from the workspace root:
 
 ```bash
-cargo build -p slash-cmd
-cargo run -p slash-cmd -- '/echo(hello world)'
+cargo build -p slash
+cargo run -p slash -- '/echo(hello world)'
 ```
 
-The Cargo package is named `slash-cmd`; the produced binary is named `slash`.
+Installable from crates.io as `cargo install slash` (binary name: `slash`).
 
 ## Command line
 
@@ -42,26 +42,26 @@ it without a command prints usage to stderr and exits with status 1; there is no
 Execute a builtin pipeline:
 
 ```bash
-cargo run -p slash-cmd -- '/echo(hello world) | /exec(cat)'
+cargo run -p slash -- '/echo(hello world) | /exec(cat)'
 ```
 
 Inspect syntax without running the commands:
 
 ```bash
-cargo run -p slash-cmd -- --ast-json '/Build.target(release)! | /echo'
+cargo run -p slash -- --ast-json '/Build.target(release)! | /echo'
 ```
 
 Discover the builtin method surface:
 
 ```bash
-cargo run -p slash-cmd -- --list
+cargo run -p slash -- --list
 ```
 
 Redact the final output:
 
 ```bash
-cargo run -p slash-cmd -- --redact '/echo(sk-example)'
-SLASH_REDACT=1 cargo run -p slash-cmd -- '/echo(sk-example)'
+cargo run -p slash -- --redact '/echo(sk-example)'
+SLASH_REDACT=1 cargo run -p slash -- '/echo(sk-example)'
 ```
 
 ## Execution and errors
@@ -81,10 +81,10 @@ This crate defines no Cargo features.
 ## Development and testing
 
 ```bash
-cargo nextest run -p slash-cmd
-cargo clippy -p slash-cmd --all-targets -- -D warnings
+cargo nextest run -p slash
+cargo clippy -p slash --all-targets -- -D warnings
 cargo fmt --all -- --check
-cargo build -p slash-cmd
+cargo build -p slash
 ```
 
 `tests/cli.rs` verifies command listing, AST JSON shape, non-execution in AST mode, mode precedence,

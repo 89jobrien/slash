@@ -3,7 +3,7 @@
 Run a single command through the workspace CLI:
 
 ```sh
-cargo run -p slash-cmd -- '/echo(hello from slash)'
+cargo run -p slash -- '/echo(hello from slash)'
 ```
 
 The command prints:
@@ -18,8 +18,8 @@ The `/write` builtin consumes piped input. This workflow writes a temporary file
 back:
 
 ```sh
-cargo run -p slash-cmd -- '/echo(pipeline data) | /write(/tmp/slash-demo.txt)'
-cargo run -p slash-cmd -- '/read(/tmp/slash-demo.txt)'
+cargo run -p slash -- '/echo(pipeline data) | /write(/tmp/slash-demo.txt)'
+cargo run -p slash -- '/read(/tmp/slash-demo.txt)'
 ```
 
 `/echo` adds a newline, so the file contains `pipeline data` followed by a newline.
@@ -30,8 +30,8 @@ cargo run -p slash-cmd -- '/read(/tmp/slash-demo.txt)'
 `||` gates:
 
 ```sh
-cargo run -p slash-cmd -- '/exec(true) && /echo(success)'
-cargo run -p slash-cmd -- '/exec(false) || /echo(fallback)'
+cargo run -p slash -- '/exec(true) && /echo(success)'
+cargo run -p slash -- '/exec(false) || /echo(fallback)'
 ```
 
 ## Parse Without Executing

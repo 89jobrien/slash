@@ -19,7 +19,7 @@ conditionals, redirection, variable references, and metadata inferred from comma
 - `slash-lang` tokenizes and parses command strings into a serializable `Program` AST.
 - `slash-core` executes programs through `CommandRunner`, `ArgResolver`, and `OutputSink` ports.
 - `slash-lib` supplies a registry, facade exports, and six bundled commands.
-- `slash-cmd` builds the `slash` CLI from those components.
+- `slash` builds the `slash` CLI from those components.
 - `slash-testing` supplies shared property-test profiles.
 
 ## Start Here

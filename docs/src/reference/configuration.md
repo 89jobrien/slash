@@ -39,7 +39,7 @@ Taskit tracks the five product crates and expands affected work across these dep
 | --------------- | ------------------------------------------ |
 | `slash-core`    | `slash-lib`                                |
 | `slash-lang`    | `slash-testing`, `slash-lib`, `slash-core` |
-| `slash-lib`     | `slash-testing`, `slash-cmd`               |
+| `slash-lib`     | `slash-testing`, `slash`                   |
 | `slash-testing` | `slash-lang`, `slash-lib`, `slash-core`    |
 
 ### Protocol and Coverage

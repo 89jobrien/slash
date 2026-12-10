@@ -20,7 +20,7 @@ pub mod registry;
 
 // Module-level re-exports from slash-core, restricted to specific items.
 // These facade modules expose only the items used by slash-lib internals and
-// downstream crates (slash-cmd). Add items explicitly on each slash-core change.
+// downstream crates (slash). Add items explicitly on each slash-core change.
 pub mod command {
     pub use slash_core::command::{
         ArgResolver, MethodDef, NoopArgResolver, SlashCommand, SlenvArgResolver,
