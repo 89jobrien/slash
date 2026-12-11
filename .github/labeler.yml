@@ -1,0 +1,34 @@
+rust:
+  - changed-files:
+      - any-glob-to-any-file: ["crates/**"]
+cmd:
+  - changed-files:
+      - any-glob-to-any-file: ["crates/cmd/**"]
+core:
+  - changed-files:
+      - any-glob-to-any-file: ["crates/core/**"]
+lang:
+  - changed-files:
+      - any-glob-to-any-file: ["crates/lang/**"]
+lib:
+  - changed-files:
+      - any-glob-to-any-file: ["crates/lib/**"]
+repl:
+  - changed-files:
+      - any-glob-to-any-file: ["crates/repl/**"]
+testing:
+  - changed-files:
+      - any-glob-to-any-file: ["crates/testing/**"]
+ci:
+  - changed-files:
+      - any-glob-to-any-file: [".github/workflows/**", ".github/actions/**"]
+docs:
+  - changed-files:
+      - any-glob-to-any-file: ["**/*.md"]
+deps:
+  - changed-files:
+      - any-glob-to-any-file:
+          ["Cargo.toml", "Cargo.lock", "crates/*/Cargo.toml"]
+tests:
+  - changed-files:
+      - any-glob-to-any-file: ["tests/**", "crates/*/tests/**"]
