@@ -111,9 +111,15 @@ pub fn parse_with_limits(input: &str, limits: &ParseLimits) -> Result<Program, P
             span: Span::new(0, 0),
         });
     }
+    if tokens.is_empty() {
+        return Err(ParseError::EmptyProgram {
+            span: Span::new(0, input.len()),
+        });
+    }
     let mut pipelines: Vec<Pipeline> = Vec::new();
     let mut commands: Vec<Command> = Vec::new();
     let mut after_redirection = false;
+    let mut last_operator: Option<(String, Span)> = None;
 
     let mut i = 0;
     while i < tokens.len() {
@@ -135,12 +141,26 @@ pub fn parse_with_limits(input: &str, limits: &ParseLimits) -> Result<Program, P
                     token,
                     tokens[i].span,
                 )?;
+                if pipelines.len() > limits.max_pipelines {
+                    return Err(ParseError::LimitExceeded {
+                        kind: crate::parser::errors::LimitKind::Pipelines,
+                        span: tokens[i].span,
+                    });
+                }
+                last_operator = Some((token_str(token), tokens[i].span));
                 after_redirection = false;
                 i += 1;
             }
 
             Token::Or => {
                 push_pipeline(&mut commands, &mut pipelines, Op::Or, token, tokens[i].span)?;
+                if pipelines.len() > limits.max_pipelines {
+                    return Err(ParseError::LimitExceeded {
+                        kind: crate::parser::errors::LimitKind::Pipelines,
+                        span: tokens[i].span,
+                    });
+                }
+                last_operator = Some((token_str(token), tokens[i].span));
                 after_redirection = false;
                 i += 1;
             }
@@ -166,6 +186,7 @@ pub fn parse_with_limits(input: &str, limits: &ParseLimits) -> Result<Program, P
                     }
                     last.pipe = Some(op);
                 }
+                last_operator = Some((token_str(token), tokens[i].span));
                 i += 1;
             }
 
@@ -301,8 +322,13 @@ pub fn parse_with_limits(input: &str, limits: &ParseLimits) -> Result<Program, P
                     });
                 }
 
-                // TODO(empty-command-name): reject command tokens that normalize to an empty name.
                 let name = normalize_name(&cmd_raw);
+                if name.is_empty() {
+                    return Err(ParseError::EmptyCommandName {
+                        token: raw.clone(),
+                        span: tokens[i].span,
+                    });
+                }
                 let test_id = parse_test_id(&cmd_raw);
                 let mut cmd = Command::new(name, infer_priority(&cmd_raw));
                 cmd.raw = raw.to_string();
@@ -314,13 +340,30 @@ pub fn parse_with_limits(input: &str, limits: &ParseLimits) -> Result<Program, P
                 cmd.args = args;
                 cmd.test_id = test_id;
                 commands.push(cmd);
+                if commands.len() > limits.max_commands_per_pipeline {
+                    return Err(ParseError::LimitExceeded {
+                        kind: crate::parser::errors::LimitKind::CommandsPerPipeline,
+                        span: tokens[i].span,
+                    });
+                }
+                last_operator = None;
                 after_redirection = false;
                 i += 1;
             }
         }
     }
 
+    if let Some((token, span)) = last_operator {
+        return Err(ParseError::TrailingOperator { token, span });
+    }
+
     if !commands.is_empty() {
+        if pipelines.len() + 1 > limits.max_pipelines {
+            return Err(ParseError::LimitExceeded {
+                kind: crate::parser::errors::LimitKind::Pipelines,
+                span: tokens[tokens.len() - 1].span,
+            });
+        }
         pipelines.push(Pipeline {
             commands,
             operator: None,

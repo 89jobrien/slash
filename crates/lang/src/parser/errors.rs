@@ -31,6 +31,18 @@ pub enum ParseError {
     #[error("unclosed variable reference at bytes {span}: {token:?} (${{ requires a closing }})")]
     UnclosedVariable { token: String, span: Span },
 
+    /// The program contains no commands.
+    #[error("empty program at bytes {span}: no commands to run")]
+    EmptyProgram { span: Span },
+
+    /// A command token normalized to an empty name (e.g. `/`, `/_`, `/--`).
+    #[error("command token has an empty name at bytes {span}: {token:?}")]
+    EmptyCommandName { token: String, span: Span },
+
+    /// Input ends with a dangling operator (`|`, `|&`, `&&`, `||`).
+    #[error("trailing operator at bytes {span}: {token:?} (nothing follows the operator)")]
+    TrailingOperator { token: String, span: Span },
+
     /// A parser resource limit was exceeded.
     #[error("parser limit exceeded ({kind:?}) at bytes {span}")]
     LimitExceeded { kind: LimitKind, span: Span },
@@ -62,6 +74,9 @@ impl ParseError {
             | Self::MalformedChain { span, .. }
             | Self::InvalidSuffix { span, .. }
             | Self::UnclosedVariable { span, .. }
+            | Self::EmptyProgram { span, .. }
+            | Self::EmptyCommandName { span, .. }
+            | Self::TrailingOperator { span, .. }
             | Self::LimitExceeded { span, .. } => *span,
         }
     }
@@ -75,8 +90,10 @@ impl ParseError {
             | Self::InvalidRedirection { token, .. }
             | Self::MalformedChain { token, .. }
             | Self::InvalidSuffix { token, .. }
-            | Self::UnclosedVariable { token, .. } => Some(token),
-            Self::LimitExceeded { .. } => None,
+            | Self::UnclosedVariable { token, .. }
+            | Self::EmptyCommandName { token, .. }
+            | Self::TrailingOperator { token, .. } => Some(token),
+            Self::EmptyProgram { .. } | Self::LimitExceeded { .. } => None,
         }
     }
 }

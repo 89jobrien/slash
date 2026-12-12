@@ -97,6 +97,38 @@ fn display_includes_token_and_position() {
 }
 
 #[test]
+fn empty_program_rejected() {
+    assert!(matches!(
+        parse("").unwrap_err(),
+        ParseError::EmptyProgram { .. }
+    ));
+    assert!(matches!(
+        parse("  \n ").unwrap_err(),
+        ParseError::EmptyProgram { .. }
+    ));
+}
+
+#[test]
+fn empty_command_name_rejected() {
+    for src in ["/", "/_", "/--", "/ | /echo"] {
+        assert!(
+            matches!(parse(src).unwrap_err(), ParseError::EmptyCommandName { .. }),
+            "src={src}"
+        );
+    }
+}
+
+#[test]
+fn trailing_operators_rejected() {
+    for src in ["/echo |", "/echo &&", "/echo ||", "/echo |&"] {
+        assert!(
+            matches!(parse(src).unwrap_err(), ParseError::TrailingOperator { .. }),
+            "src={src}"
+        );
+    }
+}
+
+#[test]
 fn invalid_redirection_operator_as_target() {
     let err = parse("/a > &&").unwrap_err();
     assert_eq!(
