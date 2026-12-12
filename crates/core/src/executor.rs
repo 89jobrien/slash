@@ -231,6 +231,21 @@ pub trait Execute {
     fn execute(&self, program: &Program) -> Result<Option<PipeValue>, ExecutionError>;
 }
 
+/// Port: observes parsed command metadata (priority, urgency, verbosity,
+/// optionality, test IDs) before each command runs. The executor itself does
+/// not act on metadata; hosts use this hook for scheduling, logging, or
+/// policy decisions.
+pub trait MetadataPolicy {
+    fn on_command(&self, cmd: &Command);
+}
+
+/// Default [`MetadataPolicy`]: ignores all command metadata.
+pub struct NoopMetadataPolicy;
+
+impl MetadataPolicy for NoopMetadataPolicy {
+    fn on_command(&self, _cmd: &Command) {}
+}
+
 // TODO(streaming-runtime): add incremental execution events and cooperative cancellation.
 // TODO(execution-tracing): expose structured command, branch, redirect, and context lifecycle events.
 
@@ -248,6 +263,8 @@ pub trait Execute {
 /// # Semantics
 ///
 /// - `&&` / `||` — gate the next pipeline on success and forward the previous output when it runs.
+/// - Pipeline success (pipefail): a pipeline succeeds only if every non-optional
+///   command succeeds; optional-command failures never fail a pipeline.
 /// - `|` — pipe stdout of one command into the next.
 /// - `|&` — pipe stdout + stderr of one command into the next.
 /// - `?` suffix — marks a command as optional; optional commands in sequence
@@ -257,9 +274,9 @@ pub trait Execute {
 pub struct Executor<R: CommandRunner, S: OutputSink = FsOutputSink> {
     runner: R,
     pub(crate) sink: S,
+    metadata_policy: Box<dyn MetadataPolicy>,
 }
 
-// TODO(metadata-policy): add a policy port for priority, urgency, verbosity, optionality, and test IDs.
 // TODO(capability-sandbox): scope filesystem, environment, and subprocess access for agent execution.
 
 impl<R: CommandRunner> Executor<R, FsOutputSink> {
@@ -268,6 +285,7 @@ impl<R: CommandRunner> Executor<R, FsOutputSink> {
         Self {
             runner,
             sink: FsOutputSink,
+            metadata_policy: Box::new(NoopMetadataPolicy),
         }
     }
 }
@@ -275,7 +293,18 @@ impl<R: CommandRunner> Executor<R, FsOutputSink> {
 impl<R: CommandRunner, S: OutputSink> Executor<R, S> {
     /// Create an executor with a custom [`OutputSink`].
     pub fn with_sink(runner: R, sink: S) -> Self {
-        Self { runner, sink }
+        Self {
+            runner,
+            sink,
+            metadata_policy: Box::new(NoopMetadataPolicy),
+        }
+    }
+
+    /// Install a [`MetadataPolicy`] observing every command before it runs.
+    /// Default is [`NoopMetadataPolicy`].
+    pub fn with_metadata_policy(mut self, policy: Box<dyn MetadataPolicy>) -> Self {
+        self.metadata_policy = policy;
+        self
     }
 
     /// Consume the executor and return the underlying runner.
@@ -309,6 +338,7 @@ impl<R: CommandRunner, S: OutputSink> Execute for Executor<R, S> {
             let (output, success) = run_pipeline(
                 &self.runner,
                 &self.sink,
+                &*self.metadata_policy,
                 &pipeline.commands,
                 last_output.take(),
             )?;
@@ -332,21 +362,24 @@ impl<R: CommandRunner, S: OutputSink> Execute for Executor<R, S> {
 fn run_pipeline<R: CommandRunner, S: OutputSink>(
     runner: &R,
     sink: &S,
+    policy: &dyn MetadataPolicy,
     commands: &[Command],
     initial_input: Option<PipeValue>,
 ) -> Result<(Option<PipeValue>, bool), ExecutionError> {
     let mut pipe_input: Option<PipeValue> = initial_input;
     let mut context = ExecutionContext::new();
     let mut in_optional_chain = false;
-    let mut last_success = true;
+    let mut pipeline_success = true;
+    let mut saw_non_optional = false;
 
     for cmd in commands {
+        policy.on_command(cmd);
         if cmd.optional {
             // Optional commands run independently (no piped input) and
             // contribute their string output to the accumulating Context.
+            // Their success flag never fails the pipeline.
             in_optional_chain = true;
             let result = runner.run(cmd, None)?;
-            last_success = result.success;
             let stdout_str = result.stdout.and_then(|b| String::from_utf8(b).ok());
             match stdout_str {
                 Some(s) => context.set(&cmd.name, Value::String(s)),
@@ -368,7 +401,8 @@ fn run_pipeline<R: CommandRunner, S: OutputSink>(
             };
 
             let result = runner.run(cmd, input.as_ref())?;
-            last_success = result.success;
+            saw_non_optional = true;
+            pipeline_success = pipeline_success && result.success;
 
             // Handle output redirection (closes the pipeline for further `|`).
             if let Some(redirect) = &cmd.redirect {
@@ -404,7 +438,13 @@ fn run_pipeline<R: CommandRunner, S: OutputSink>(
         }
     }
 
-    Ok((pipe_input, last_success))
+    let success = !saw_non_optional || pipeline_success;
+    let output = if in_optional_chain {
+        Some(PipeValue::Context(context))
+    } else {
+        pipe_input
+    };
+    Ok((output, success))
 }
 
 #[cfg(test)]

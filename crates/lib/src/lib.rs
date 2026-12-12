@@ -32,7 +32,7 @@ pub mod env {
 pub mod executor {
     pub use slash_core::executor::{
         CommandOutput, CommandRunner, Context, Execute, ExecutionError, Executor, FsOutputSink,
-        OutputSink, PipeValue,
+        MetadataPolicy, NoopMetadataPolicy, OutputSink, PipeValue,
     };
 }
 

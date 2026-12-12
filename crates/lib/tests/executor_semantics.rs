@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use slash_lang::parser::ast::Command;
 use slash_lang::parser::parse;
 use slash_lib::executor::{
-    CommandOutput, CommandRunner, Execute, ExecutionError, Executor, PipeValue,
+    CommandOutput, CommandRunner, Execute, ExecutionError, Executor, MetadataPolicy, PipeValue,
 };
 
 // ============================================================================
@@ -237,6 +237,63 @@ fn optional_with_no_output_inserts_null_in_context() {
 // ============================================================================
 // MULTI-PIPELINE COMBINATIONS
 // ============================================================================
+
+#[test]
+fn pipe_failure_gates_and_chain() {
+    let runner = CapturingRunner::new()
+        .with("a", Some("x"), false)
+        .with("b", Some("y"), true);
+    let ex = executor(runner);
+    ex.execute(&parse("/a | /b && /c").unwrap()).unwrap();
+    let calls: Vec<_> = ex
+        .into_runner()
+        .calls()
+        .into_iter()
+        .map(|(n, _)| n)
+        .collect();
+    assert_eq!(calls, vec!["a", "b"]); // /c skipped: pipefail
+}
+
+#[test]
+fn optional_only_chain_returns_context() {
+    let runner = CapturingRunner::new().with("foo", Some("foo-out"), true);
+    let ex = executor(runner);
+    let result = ex.execute(&parse("/foo?").unwrap()).unwrap();
+    assert!(matches!(result, Some(PipeValue::Context(_))));
+}
+
+#[test]
+fn optional_failure_does_not_fail_pipeline() {
+    let runner = CapturingRunner::new()
+        .with("foo", None, false)
+        .with("baz", Some("ok"), true);
+    let ex = executor(runner);
+    ex.execute(&parse("/foo? | /baz && /c").unwrap()).unwrap();
+    let calls: Vec<_> = ex
+        .into_runner()
+        .calls()
+        .into_iter()
+        .map(|(n, _)| n)
+        .collect();
+    assert_eq!(calls, vec!["foo", "baz", "c"]);
+}
+
+struct RecordingPolicy(std::sync::Arc<std::sync::Mutex<Vec<String>>>);
+
+impl MetadataPolicy for RecordingPolicy {
+    fn on_command(&self, cmd: &Command) {
+        self.0.lock().unwrap().push(cmd.name.clone());
+    }
+}
+
+#[test]
+fn metadata_policy_observes_every_command() {
+    let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let ex = Executor::new(CapturingRunner::new())
+        .with_metadata_policy(Box::new(RecordingPolicy(seen.clone())));
+    ex.execute(&parse("/a | /b? | /c").unwrap()).unwrap();
+    assert_eq!(*seen.lock().unwrap(), vec!["a", "b", "c"]);
+}
 
 #[test]
 fn three_pipeline_and_chain_stops_on_first_failure() {

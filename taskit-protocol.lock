@@ -10,7 +10,7 @@
     {
       "name": "slash-core-executor",
       "path": "crates/core/src/executor.rs",
-      "hash": "e92feb7d0f9a9f8936009697f9e35481c236be3eeae8a318713268e533e7c7b0"
+      "hash": "df6ee6d1673a729a6986661d0a01d75934dc832746f10d9f6b4f67d5097e5500"
     }
   ]
 }
