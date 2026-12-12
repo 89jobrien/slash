@@ -62,6 +62,7 @@ impl CommandRunner for CapturingRunner {
             stdout,
             stderr: None,
             success,
+            exit_code: None,
         })
     }
 }

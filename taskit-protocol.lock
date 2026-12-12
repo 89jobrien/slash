@@ -5,12 +5,12 @@
     {
       "name": "slash-core-command",
       "path": "crates/core/src/command.rs",
-      "hash": "3160c5835c721a6e2b049fdbc340d88953a871415010cb9c3c718d3633d4dd27"
+      "hash": "d8ac8a08f3cef285635674c826ddeedf222c7d677350ebf3c1ce01c13ebb6ad0"
     },
     {
       "name": "slash-core-executor",
       "path": "crates/core/src/executor.rs",
-      "hash": "b5fc224e73dc3fc7f61d53d7087f99c42127ca9524618714884f37e0be61e524"
+      "hash": "e92feb7d0f9a9f8936009697f9e35481c236be3eeae8a318713268e533e7c7b0"
     }
   ]
 }

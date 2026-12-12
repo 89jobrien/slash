@@ -15,9 +15,10 @@ impl TryFrom<&Arg> for WriteMethod {
     fn try_from(arg: &Arg) -> Result<Self, Self::Error> {
         match arg.name.as_str() {
             "append" => Ok(Self::Append),
-            other => Err(ExecutionError::Runner(format!(
-                "/write: unknown method '.{other}'"
-            ))),
+            other => Err(ExecutionError::CommandFailed {
+                command: "write".to_string(),
+                message: format!("unknown method '.{other}'"),
+            }),
         }
     }
 }
@@ -49,8 +50,9 @@ impl SlashCommand for Write {
             .map(WriteMethod::try_from)
             .collect::<Result<_, _>>()?;
 
-        let path = primary.ok_or_else(|| {
-            ExecutionError::Runner("/write requires a path: /write(file.txt)".into())
+        let path = primary.ok_or_else(|| ExecutionError::CommandFailed {
+            command: "write".to_string(),
+            message: "requires a path: /write(file.txt)".to_string(),
         })?;
 
         let data = match input {
@@ -59,7 +61,12 @@ impl SlashCommand for Write {
                 let json = ctx.to_json();
                 return write_data(path, json.as_bytes(), &methods);
             }
-            None => return Err(ExecutionError::Runner("/write: no piped input".into())),
+            None => {
+                return Err(ExecutionError::CommandFailed {
+                    command: "write".to_string(),
+                    message: "no piped input".to_string(),
+                })
+            }
         };
 
         write_data(path, data, &methods)
@@ -72,7 +79,10 @@ fn write_data(
     methods: &[WriteMethod],
 ) -> Result<CommandOutput, ExecutionError> {
     let append = methods.iter().any(|m| matches!(m, WriteMethod::Append));
-    let map_err = |e: std::io::Error| ExecutionError::Runner(format!("/write({}): {}", path, e));
+    let map_err = |e: std::io::Error| ExecutionError::CommandFailed {
+        command: "write".to_string(),
+        message: format!("{path}: {e}"),
+    };
 
     if append {
         use std::io::Write as _;

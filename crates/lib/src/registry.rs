@@ -4,8 +4,10 @@ use std::collections::HashMap;
 
 use slash_lang::parser::ast::Command;
 
+use slash_lang::parser::normalize::normalize_name;
+
 use crate::builtins;
-use crate::command::{ArgResolver, SlashCommand, SlenvArgResolver};
+use crate::command::{ArgResolver, Cardinality, SlashCommand, SlenvArgResolver};
 use crate::env::SlenvLoader;
 use crate::executor::{CommandOutput, CommandRunner, ExecutionError, PipeValue};
 
@@ -40,6 +42,14 @@ use crate::executor::{CommandOutput, CommandRunner, ExecutionError, PipeValue};
 ///     Ok(())
 /// }
 /// ```
+/// Errors from registering a command with [`CommandRegistry::register`].
+#[derive(Debug, thiserror::Error)]
+pub enum RegistrationError {
+    /// A command with the same normalized name is already registered.
+    #[error("duplicate command registration: /{name}")]
+    DuplicateCommand { name: String },
+}
+
 pub struct CommandRegistry<A: ArgResolver = SlenvArgResolver> {
     commands: HashMap<String, Box<dyn SlashCommand>>,
     resolver: A,
@@ -70,8 +80,16 @@ impl<A: ArgResolver> CommandRegistry<A> {
     }
 
     /// Register a custom command.
-    pub fn register(&mut self, cmd: Box<dyn SlashCommand>) {
-        self.commands.insert(cmd.name().to_string(), cmd);
+    ///
+    /// The lookup key is the normalized command name; registering a second
+    /// command whose name normalizes to an existing key is an error.
+    pub fn register(&mut self, cmd: Box<dyn SlashCommand>) -> Result<(), RegistrationError> {
+        let key = normalize_name(cmd.name());
+        if self.commands.contains_key(&key) {
+            return Err(RegistrationError::DuplicateCommand { name: key });
+        }
+        self.commands.insert(key, cmd);
+        Ok(())
     }
 
     /// Iterate over registered commands in unspecified order.
@@ -88,10 +106,12 @@ impl<A: ArgResolver> CommandRunner for CommandRegistry<A> {
         cmd: &Command,
         input: Option<&PipeValue>,
     ) -> Result<CommandOutput, ExecutionError> {
-        let handler = self
-            .commands
-            .get(&cmd.name)
-            .ok_or_else(|| ExecutionError::Runner(format!("unknown command: /{}", cmd.name)))?;
+        let handler =
+            self.commands
+                .get(&cmd.name)
+                .ok_or_else(|| ExecutionError::UnknownCommand {
+                    command: cmd.name.clone(),
+                })?;
 
         // Resolve $KEY in primary arg.
         let primary = cmd.primary.as_ref().map(|p| self.resolver.resolve(p));
@@ -110,25 +130,48 @@ impl<A: ArgResolver> CommandRunner for CommandRegistry<A> {
             })
             .collect();
 
-        // Validate method names against the command's declared methods.
+        // Validate methods against the command's declared MethodDefs:
+        // known name, value presence matches takes_value, cardinality.
         let valid_methods = handler.methods();
+        let mut seen: HashMap<&str, usize> = HashMap::new();
         for arg in &resolved_args {
-            if !valid_methods.iter().any(|m| m.name == arg.name) {
-                let known: Vec<&str> = valid_methods.iter().map(|m| m.name).collect();
-                return Err(ExecutionError::Runner(format!(
-                    "/{}: unknown method '.{}' — valid methods: {}",
-                    cmd.name,
-                    arg.name,
-                    if known.is_empty() {
-                        "(none)".to_string()
-                    } else {
-                        known.join(", ")
-                    },
-                )));
+            let Some(def) = valid_methods.iter().find(|m| m.name == arg.name) else {
+                return Err(ExecutionError::InvalidMethod {
+                    command: cmd.name.clone(),
+                    method: arg.name.clone(),
+                    valid_methods: valid_methods.iter().map(|m| m.name.to_string()).collect(),
+                });
+            };
+            if def.takes_value && arg.value.is_none() {
+                return Err(ExecutionError::CommandFailed {
+                    command: cmd.name.clone(),
+                    message: format!("method '.{}' requires a value", arg.name),
+                });
+            }
+            if !def.takes_value && arg.value.is_some() {
+                return Err(ExecutionError::CommandFailed {
+                    command: cmd.name.clone(),
+                    message: format!("method '.{}' takes no value", arg.name),
+                });
+            }
+            let count = seen.entry(arg.name.as_str()).or_insert(0);
+            *count += 1;
+            if def.cardinality == Cardinality::Once && *count > 1 {
+                return Err(ExecutionError::CommandFailed {
+                    command: cmd.name.clone(),
+                    message: format!("method '.{}' may be given at most once", arg.name),
+                });
             }
         }
 
         handler.execute(primary.as_deref(), &resolved_args, input)
+    }
+
+    fn resolve_redirect(&self, target: &str) -> String {
+        match slash_lang::parser::segment::segment(target) {
+            Ok(segs) => self.resolver.resolve(&segs),
+            Err(_) => target.to_string(),
+        }
     }
 }
 
@@ -260,7 +303,7 @@ mod tests {
             Err(e) => e,
             Ok(_) => panic!("expected error for unknown method"),
         };
-        let msg = format!("{:?}", err);
+        let msg = err.to_string();
         assert!(msg.contains("unknown method '.nonexistent'"), "got: {msg}");
         assert!(
             msg.contains("text"),
@@ -358,6 +401,45 @@ mod tests {
         assert!(matches!(piped, Some(PipeValue::Bytes(bytes)) if !bytes.is_empty()));
     }
 
+    fn exec_err(src: &str) -> ExecutionError {
+        let ex = Executor::new(registry());
+        match ex.execute(&parse(src).unwrap()) {
+            Err(e) => e,
+            Ok(_) => panic!("expected execution error for {src}"),
+        }
+    }
+
+    #[test]
+    fn flag_method_rejects_value() {
+        let err = exec_err("/exec.verbose(x)");
+        assert!(matches!(
+            err,
+            ExecutionError::CommandFailed { ref command, .. } if command == "exec"
+        ));
+    }
+
+    #[test]
+    fn value_method_requires_value() {
+        let err = exec_err("/echo.text");
+        assert!(matches!(err, ExecutionError::CommandFailed { .. }));
+    }
+
+    #[test]
+    fn duplicate_once_method_rejected() {
+        let err = exec_err("/echo.text(a).text(b)");
+        assert!(matches!(err, ExecutionError::CommandFailed { .. }));
+    }
+
+    #[test]
+    fn duplicate_registration_rejected() {
+        let mut reg = registry();
+        let err = reg.register(Box::new(crate::builtins::Echo));
+        assert!(matches!(
+            err,
+            Err(RegistrationError::DuplicateCommand { ref name }) if name == "echo"
+        ));
+    }
+
     #[cfg(feature = "obfsck")]
     #[test]
     fn obfsck_rejects_unknown_level() {
@@ -365,7 +447,7 @@ mod tests {
         let result = ex.execute(&parse("/obfsck(text).level(unknown)").unwrap());
 
         assert!(
-            matches!(result, Err(ExecutionError::Runner(message)) if message.contains("unknown level"))
+            matches!(result, Err(ExecutionError::CommandFailed { ref message, .. }) if message.contains("unknown level"))
         );
     }
 }

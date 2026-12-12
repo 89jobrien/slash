@@ -39,12 +39,14 @@ impl SlashCommand for Obfsck {
             .and_then(|a| a.value_str())
             .unwrap_or_else(|| "standard".to_string());
 
-        let level = ObfuscationLevel::parse(&level_str).ok_or_else(|| {
-            ExecutionError::Runner(format!(
-                "/obfsck: unknown level '{}' — use minimal, standard, or paranoid",
-                level_str
-            ))
-        })?;
+        let level =
+            ObfuscationLevel::parse(&level_str).ok_or_else(|| ExecutionError::CommandFailed {
+                command: "obfsck".to_string(),
+                message: format!(
+                    "unknown level '{}' — use minimal, standard, or paranoid",
+                    level_str
+                ),
+            })?;
 
         let text = if let Some(primary) = primary {
             primary.to_string()
@@ -52,7 +54,12 @@ impl SlashCommand for Obfsck {
             match input {
                 Some(PipeValue::Bytes(b)) => String::from_utf8_lossy(b).into_owned(),
                 Some(PipeValue::Context(ctx)) => ctx.to_json(),
-                None => return Err(ExecutionError::Runner("/obfsck: no input to redact".into())),
+                None => {
+                    return Err(ExecutionError::CommandFailed {
+                        command: "obfsck".to_string(),
+                        message: "no input to redact".to_string(),
+                    })
+                }
             }
         };
 

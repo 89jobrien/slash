@@ -36,6 +36,8 @@ pub struct CommandOutput {
     pub stderr: Option<Vec<u8>>,
     /// Whether the command succeeded. Controls `&&`/`||` branching.
     pub success: bool,
+    /// Process exit code when the command ran a subprocess; `None` otherwise.
+    pub exit_code: Option<i32>,
 }
 
 impl CommandOutput {
@@ -45,6 +47,7 @@ impl CommandOutput {
             stdout: Some(data),
             stderr: None,
             success: true,
+            exit_code: None,
         }
     }
 
@@ -54,6 +57,17 @@ impl CommandOutput {
             stdout: None,
             stderr: None,
             success: true,
+            exit_code: Some(0),
+        }
+    }
+
+    /// Output from a subprocess that exited with `exit_code`.
+    pub fn exited(stdout: Option<Vec<u8>>, stderr: Option<Vec<u8>>, exit_code: i32) -> Self {
+        Self {
+            stdout,
+            stderr,
+            success: exit_code == 0,
+            exit_code: Some(exit_code),
         }
     }
 }
@@ -61,11 +75,59 @@ impl CommandOutput {
 /// Errors that can occur during execution.
 #[derive(Debug)]
 pub enum ExecutionError {
-    /// A [`CommandRunner`] returned an error for a specific command.
-    Runner(String),
+    /// No registered command matches the (normalized) command name.
+    UnknownCommand { command: String },
+    /// A builder method is not declared by the command.
+    InvalidMethod {
+        command: String,
+        method: String,
+        valid_methods: Vec<String>,
+    },
+    /// A command failed hard (as opposed to soft `success: false`).
+    CommandFailed { command: String, message: String },
     /// Output redirection failed (e.g., could not open or write the file).
-    Redirect(String),
+    RedirectFailed { path: String, message: String },
+    /// Cooperative cancellation was requested between commands/pipelines.
+    Cancelled,
+    /// The capability policy denied this operation.
+    PolicyDenied { command: String, detail: String },
+    /// A variable reference could not be resolved (strict resolution mode).
+    UnresolvedVariable { key: String },
 }
+
+impl std::fmt::Display for ExecutionError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::UnknownCommand { command } => write!(f, "unknown command: /{command}"),
+            Self::InvalidMethod {
+                command,
+                method,
+                valid_methods,
+            } => {
+                let valid = if valid_methods.is_empty() {
+                    "(none)".to_string()
+                } else {
+                    valid_methods.join(", ")
+                };
+                write!(
+                    f,
+                    "/{command}: unknown method '.{method}' — valid methods: {valid}"
+                )
+            }
+            Self::CommandFailed { command, message } => write!(f, "/{command}: {message}"),
+            Self::RedirectFailed { path, message } => {
+                write!(f, "redirect failed for {path}: {message}")
+            }
+            Self::Cancelled => write!(f, "execution cancelled"),
+            Self::PolicyDenied { command, detail } => {
+                write!(f, "/{command}: policy denied: {detail}")
+            }
+            Self::UnresolvedVariable { key } => write!(f, "unresolved variable: ${key}"),
+        }
+    }
+}
+
+impl std::error::Error for ExecutionError {}
 
 // ============================================================================
 // OUTPUT SINK PORT
@@ -97,18 +159,24 @@ pub struct FsOutputSink;
 
 impl OutputSink for FsOutputSink {
     fn write_truncate(&self, path: &str, data: &[u8]) -> Result<(), ExecutionError> {
-        std::fs::write(path, data).map_err(|e| ExecutionError::Redirect(e.to_string()))
+        std::fs::write(path, data).map_err(|e| ExecutionError::RedirectFailed {
+            path: path.to_string(),
+            message: e.to_string(),
+        })
     }
 
     fn write_append(&self, path: &str, data: &[u8]) -> Result<(), ExecutionError> {
         use std::io::Write as _;
+        let err = |e: std::io::Error| ExecutionError::RedirectFailed {
+            path: path.to_string(),
+            message: e.to_string(),
+        };
         let mut file = std::fs::OpenOptions::new()
             .create(true)
             .append(true)
             .open(path)
-            .map_err(|e| ExecutionError::Redirect(e.to_string()))?;
-        file.write_all(data)
-            .map_err(|e| ExecutionError::Redirect(e.to_string()))
+            .map_err(err)?;
+        file.write_all(data).map_err(err)
     }
 }
 
@@ -142,6 +210,13 @@ pub trait CommandRunner {
         cmd: &Command,
         input: Option<&PipeValue>,
     ) -> Result<CommandOutput, ExecutionError>;
+
+    /// Resolve a redirection target before the sink writes to it.
+    /// Default: identity (target used literally). The registry overrides
+    /// this to expand `$VAR` references like other arguments.
+    fn resolve_redirect(&self, target: &str) -> String {
+        target.to_string()
+    }
 }
 
 /// Port: runs a complete parsed [`Program`] and returns the final output, if any.
@@ -299,8 +374,14 @@ fn run_pipeline<R: CommandRunner, S: OutputSink>(
             if let Some(redirect) = &cmd.redirect {
                 if let Some(stdout) = result.stdout {
                     match redirect {
-                        Redirection::Truncate(path) => sink.write_truncate(path, &stdout)?,
-                        Redirection::Append(path) => sink.write_append(path, &stdout)?,
+                        Redirection::Truncate(path) => {
+                            let resolved = runner.resolve_redirect(path);
+                            sink.write_truncate(&resolved, &stdout)?
+                        }
+                        Redirection::Append(path) => {
+                            let resolved = runner.resolve_redirect(path);
+                            sink.write_append(&resolved, &stdout)?
+                        }
                     }
                 }
                 pipe_input = None;
@@ -406,6 +487,15 @@ mod tests {
         assert_eq!(written.len(), 1);
         assert_eq!(written[0].0, "/tmp/out.txt");
         assert_eq!(written[0].1, b"hello\n");
+    }
+
+    #[test]
+    fn output_exit_code_defaults() {
+        assert_eq!(CommandOutput::with_stdout(vec![1]).exit_code, None);
+        assert_eq!(CommandOutput::ok().exit_code, Some(0));
+        let out = CommandOutput::exited(Some(b"x".to_vec()), None, 3);
+        assert_eq!(out.exit_code, Some(3));
+        assert!(!out.success);
     }
 
     #[test]

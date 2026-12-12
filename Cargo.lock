@@ -2118,6 +2118,7 @@ dependencies = [
  "obfsck",
  "slash-core",
  "slash-lang",
+ "thiserror 2.0.18",
 ]
 
 [[package]]

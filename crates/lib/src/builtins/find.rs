@@ -17,9 +17,10 @@ impl TryFrom<&Arg> for FindMethod {
     fn try_from(arg: &Arg) -> Result<Self, Self::Error> {
         match arg.name.as_str() {
             "content" => Ok(Self::Content(arg.value_str())),
-            other => Err(ExecutionError::Runner(format!(
-                "/find: unknown method '.{other}'"
-            ))),
+            other => Err(ExecutionError::CommandFailed {
+                command: "find".to_string(),
+                message: format!("unknown method '.{other}'"),
+            }),
         }
     }
 }
@@ -53,8 +54,9 @@ impl SlashCommand for Find {
             .map(FindMethod::try_from)
             .collect::<Result<_, _>>()?;
 
-        let pattern = primary.ok_or_else(|| {
-            ExecutionError::Runner("/find requires a pattern: /find(src/**/*.rs)".into())
+        let pattern = primary.ok_or_else(|| ExecutionError::CommandFailed {
+            command: "find".to_string(),
+            message: "requires a pattern: /find(src/**/*.rs)".to_string(),
         })?;
 
         let content_filter: Option<String> = methods.into_iter().find_map(|m| match m {

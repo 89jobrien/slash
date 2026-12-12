@@ -15,9 +15,10 @@ impl TryFrom<&Arg> for EchoMethod {
     fn try_from(arg: &Arg) -> Result<Self, Self::Error> {
         match arg.name.as_str() {
             "text" => Ok(Self::Text(arg.value_str())),
-            other => Err(ExecutionError::Runner(format!(
-                "/echo: unknown method '.{other}'"
-            ))),
+            other => Err(ExecutionError::CommandFailed {
+                command: "echo".to_string(),
+                message: format!("unknown method '.{other}'"),
+            }),
         }
     }
 }

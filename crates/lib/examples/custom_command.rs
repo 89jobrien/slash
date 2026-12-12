@@ -56,7 +56,9 @@ impl SlashCommand for GreetCommand {
 fn main() {
     // Use NoopArgResolver so env resolution is skipped (no .slenv needed).
     let mut registry = CommandRegistry::with_resolver(NoopArgResolver);
-    registry.register(Box::new(GreetCommand));
+    registry
+        .register(Box::new(GreetCommand))
+        .expect("register greet");
 
     let executor = Executor::new(registry);
 

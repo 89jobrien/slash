@@ -89,12 +89,22 @@ fn main() {
             output(json.as_bytes(), redact);
         }
         Ok(None) => {}
-        Err(ExecutionError::Runner(msg)) => {
-            eprintln!("error: {msg}");
+        Err(
+            e @ (ExecutionError::UnknownCommand { .. }
+            | ExecutionError::InvalidMethod { .. }
+            | ExecutionError::CommandFailed { .. }
+            | ExecutionError::PolicyDenied { .. }
+            | ExecutionError::UnresolvedVariable { .. }),
+        ) => {
+            eprintln!("error: {e}");
             std::process::exit(1);
         }
-        Err(ExecutionError::Redirect(msg)) => {
-            eprintln!("redirect error: {msg}");
+        Err(e @ ExecutionError::RedirectFailed { .. }) => {
+            eprintln!("redirect error: {e}");
+            std::process::exit(1);
+        }
+        Err(ExecutionError::Cancelled) => {
+            eprintln!("error: execution cancelled");
             std::process::exit(1);
         }
     }
