@@ -272,11 +272,25 @@ pub fn parse_with_limits(input: &str, limits: &ParseLimits) -> Result<Program, P
                     })?;
 
                 // Split command name, primary arg, and builder chain.
-                let parts =
-                    parse_builder_chain(bare_token).map_err(|_| ParseError::MalformedChain {
-                        token: raw.clone(),
-                        span: tokens[i].span,
-                    })?;
+                // Chain errors carry spans relative to `bare_token`, which is a
+                // prefix of `raw`, so offsetting by the token start yields
+                // source coordinates. MalformedChain token becomes the raw token.
+                let parts = parse_builder_chain(bare_token).map_err(|e| {
+                    let base = tokens[i].span.start;
+                    match e {
+                        ParseError::MalformedChain { span, .. } => ParseError::MalformedChain {
+                            token: raw.clone(),
+                            span: Span::new(span.start + base, span.end + base),
+                        },
+                        ParseError::UnclosedVariable { token, span } => {
+                            ParseError::UnclosedVariable {
+                                token,
+                                span: Span::new(span.start + base, span.end + base),
+                            }
+                        }
+                        other => other,
+                    }
+                })?;
                 let (cmd_raw, args) = (parts.name, parts.args);
 
                 if cmd_raw.chars().any(|c| c.is_ascii_digit()) && parse_test_id(&cmd_raw).is_none()
@@ -292,6 +306,7 @@ pub fn parse_with_limits(input: &str, limits: &ParseLimits) -> Result<Program, P
                 let test_id = parse_test_id(&cmd_raw);
                 let mut cmd = Command::new(name, infer_priority(&cmd_raw));
                 cmd.raw = raw.to_string();
+                cmd.span = tokens[i].span;
                 cmd.urgency = urgency;
                 cmd.verbosity = verbosity;
                 cmd.optional = optional;

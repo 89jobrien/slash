@@ -1,7 +1,9 @@
 //! Parses primary arguments and dotted builder chains from command tokens.
 
 use crate::parser::ast::Arg;
+use crate::parser::errors::ParseError;
 use crate::parser::segment::{segment, Segment};
+use crate::parser::span::Span;
 
 /// Result of parsing a builder chain: command name, optional primary arg, and method args.
 #[derive(Debug, Clone, Default)]
@@ -11,6 +13,17 @@ pub(crate) struct ChainParts {
     pub args: Vec<Arg>,
 }
 
+fn malformed(bare: &str) -> ParseError {
+    ParseError::MalformedChain {
+        token: bare.to_string(),
+        span: Span::new(0, bare.len()),
+    }
+}
+
+fn offset_span(span: Span, by: usize) -> Span {
+    Span::new(span.start + by, span.end + by)
+}
+
 /// Splits a bare command token (urgency/optional already stripped) into the command
 /// name, optional primary argument, and builder-chain arguments.
 ///
@@ -18,9 +31,12 @@ pub(crate) struct ChainParts {
 /// `/edit(path).find(old).replace(new)` → name=`edit`, primary=`Some("path")`, args=`[find(old), replace(new)]`
 /// `/echo.text(hello)` → name=`echo`, primary=`None`, args=`[text(hello)]`
 /// `/build` → name=`build`, primary=`None`, args=`[]`
-#[allow(clippy::result_unit_err)]
-pub(crate) fn parse_builder_chain(bare: &str) -> Result<ChainParts, ()> {
+///
+/// Errors carry spans relative to `bare`; the caller offsets them into source
+/// coordinates.
+pub(crate) fn parse_builder_chain(bare: &str) -> Result<ChainParts, ParseError> {
     let s = bare.trim_start_matches('/');
+    let s_offset = bare.len() - s.len();
 
     // Check for primary arg: `/cmd(value)` or `/cmd(value).method(...)`.
     // Find `(` before any `.` at depth 0 to detect primary arg.
@@ -34,20 +50,24 @@ pub(crate) fn parse_builder_chain(bare: &str) -> Result<ChainParts, ()> {
             let rest = &s[paren_pos..];
 
             // Extract the balanced primary arg value.
-            let (primary_val, remainder) = extract_balanced_parens(rest)?;
+            let (primary_val, remainder) =
+                extract_balanced_parens(rest).map_err(|()| malformed(bare))?;
 
+            let value_start = s_offset + paren_pos + 1;
             let primary = if primary_val.is_empty() {
                 None
             } else {
-                Some(segment(primary_val).map_err(|_| ())?)
+                Some(segment(primary_val).map_err(|e| offset_error(e, value_start))?)
             };
 
             let args = if let Some(after_dot) = remainder.strip_prefix('.') {
-                parse_chain(after_dot)?
+                // after_dot starts in `s` at paren_pos + 1 + len + 1 (close) + 1 (dot)
+                let chain_start = s_offset + paren_pos + 1 + primary_val.len() + 2;
+                parse_chain(after_dot, chain_start, bare)?
             } else if remainder.is_empty() {
                 vec![]
             } else {
-                return Err(());
+                return Err(malformed(bare));
             };
 
             return Ok(ChainParts {
@@ -60,16 +80,29 @@ pub(crate) fn parse_builder_chain(bare: &str) -> Result<ChainParts, ()> {
 
     // No primary arg — original logic.
     match s.split_once('.') {
-        Some((cmd_raw, chain)) => Ok(ChainParts {
-            name: cmd_raw.to_string(),
-            args: parse_chain(chain)?,
-            primary: None,
-        }),
+        Some((cmd_raw, chain)) => {
+            let chain_start = s_offset + cmd_raw.len() + 1;
+            Ok(ChainParts {
+                name: cmd_raw.to_string(),
+                args: parse_chain(chain, chain_start, bare)?,
+                primary: None,
+            })
+        }
         None => Ok(ChainParts {
             name: s.to_string(),
             primary: None,
             args: Vec::new(),
         }),
+    }
+}
+
+fn offset_error(err: ParseError, by: usize) -> ParseError {
+    match err {
+        ParseError::UnclosedVariable { token, span } => ParseError::UnclosedVariable {
+            token,
+            span: offset_span(span, by),
+        },
+        other => other,
     }
 }
 
@@ -114,18 +147,18 @@ fn extract_balanced_parens(s: &str) -> Result<(&str, &str), ()> {
     Err(())
 }
 
-fn parse_chain(chain: &str) -> Result<Vec<Arg>, ()> {
-    split_segments(chain)?
+fn parse_chain(chain: &str, chain_start: usize, bare: &str) -> Result<Vec<Arg>, ParseError> {
+    split_segments(chain, bare)?
         .into_iter()
-        .filter(|s| !s.is_empty())
-        .map(parse_arg)
+        .filter(|(_, s)| !s.is_empty())
+        .map(|(start, seg)| parse_arg(seg, chain_start + start, bare))
         .collect()
 }
 
 /// Splits a chain string on `.` only when not inside parentheses.
 /// Handles values containing dots: `flag(1.0)` is one segment.
-/// Returns `Err(())` for unmatched parentheses.
-fn split_segments(chain: &str) -> Result<Vec<&str>, ()> {
+/// Returns each segment with its start byte offset within `chain`.
+fn split_segments<'a>(chain: &'a str, bare: &str) -> Result<Vec<(usize, &'a str)>, ParseError> {
     let mut segments = Vec::new();
     let mut depth: usize = 0;
     let mut start = 0;
@@ -134,21 +167,21 @@ fn split_segments(chain: &str) -> Result<Vec<&str>, ()> {
             '(' => depth += 1,
             ')' => {
                 if depth == 0 {
-                    return Err(());
+                    return Err(malformed(bare));
                 }
                 depth -= 1;
             }
             '.' if depth == 0 => {
-                segments.push(&chain[start..i]);
+                segments.push((start, &chain[start..i]));
                 start = i + 1;
             }
             _ => {}
         }
     }
     if depth != 0 {
-        return Err(());
+        return Err(malformed(bare));
     }
-    segments.push(&chain[start..]);
+    segments.push((start, &chain[start..]));
     Ok(segments)
 }
 
@@ -156,14 +189,16 @@ fn split_segments(chain: &str) -> Result<Vec<&str>, ()> {
 /// `flag(val)` → `Arg { name: "flag", value: Some("val") }`
 /// `flag()`   → `Arg { name: "flag", value: None }`
 /// `flag`     → `Arg { name: "flag", value: None }`
-/// Returns `Err(())` if the segment contains `(` without a matching `)`.
-fn parse_arg(seg: &str) -> Result<Arg, ()> {
+/// Returns `Err` if the segment contains `(` without a matching `)`.
+/// `seg_start` is the segment's start offset within `bare`.
+fn parse_arg(seg: &str, seg_start: usize, bare: &str) -> Result<Arg, ParseError> {
     if let Some((name, rest)) = seg.split_once('(') {
-        let value_str = rest.strip_suffix(')').ok_or(())?;
+        let value_str = rest.strip_suffix(')').ok_or_else(|| malformed(bare))?;
+        let value_start = seg_start + name.len() + 1;
         let value = if value_str.is_empty() {
             None
         } else {
-            Some(segment(value_str).map_err(|_| ())?)
+            Some(segment(value_str).map_err(|e| offset_error(e, value_start))?)
         };
         Ok(Arg {
             name: name.to_string(),
