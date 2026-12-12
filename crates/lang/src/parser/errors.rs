@@ -29,4 +29,23 @@ pub enum ParseError {
         "unclosed variable reference at position {position}: {token:?} (${{ requires a closing }})"
     )]
     UnclosedVariable { token: String, position: usize },
+
+    /// A parser resource limit was exceeded.
+    #[error("parser limit exceeded ({kind:?}) at position {position}")]
+    LimitExceeded { kind: LimitKind, position: usize },
+}
+
+/// Which parser resource limit was exceeded.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LimitKind {
+    /// Source byte length.
+    SourceBytes,
+    /// Token count.
+    Tokens,
+    /// Pipeline count.
+    Pipelines,
+    /// Commands within a single pipeline.
+    CommandsPerPipeline,
+    /// Parentheses nesting depth.
+    ParenDepth,
 }

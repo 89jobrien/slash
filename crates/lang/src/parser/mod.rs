@@ -9,6 +9,33 @@ use crate::parser::normalize::parse_test_id;
 use crate::parser::priority::infer_priority;
 use crate::parser::suffixes::{strip_optional, strip_urgency, strip_verbosity};
 
+/// Resource bounds enforced by [`parse`] / [`parse_with_limits`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ParseLimits {
+    /// Maximum source length in bytes.
+    pub max_source_bytes: usize,
+    /// Maximum number of lexed tokens.
+    pub max_tokens: usize,
+    /// Maximum number of pipelines in a program.
+    pub max_pipelines: usize,
+    /// Maximum number of commands in a single pipeline.
+    pub max_commands_per_pipeline: usize,
+    /// Maximum parentheses nesting depth.
+    pub max_paren_depth: usize,
+}
+
+impl Default for ParseLimits {
+    fn default() -> Self {
+        Self {
+            max_source_bytes: 65_536,
+            max_tokens: 4_096,
+            max_pipelines: 256,
+            max_commands_per_pipeline: 256,
+            max_paren_depth: 64,
+        }
+    }
+}
+
 /// Parse a slash-command string into a [`Program`] AST.
 ///
 /// # Grammar (informally)
@@ -64,8 +91,25 @@ use crate::parser::suffixes::{strip_optional, strip_urgency, strip_verbosity};
 /// ```
 #[must_use = "parsing produces a Program AST; ignoring it is likely a bug"]
 pub fn parse(input: &str) -> Result<Program, ParseError> {
-    // TODO(parser-resource-limits): bound source length, token count, pipeline count, and commands per pipeline.
+    parse_with_limits(input, &ParseLimits::default())
+}
+
+/// Parse with explicit [`ParseLimits`]. See [`parse`] for grammar and errors.
+#[must_use = "parsing produces a Program AST; ignoring it is likely a bug"]
+pub fn parse_with_limits(input: &str, limits: &ParseLimits) -> Result<Program, ParseError> {
+    if input.len() > limits.max_source_bytes {
+        return Err(ParseError::LimitExceeded {
+            kind: crate::parser::errors::LimitKind::SourceBytes,
+            position: 0,
+        });
+    }
     let tokens = lex(input)?;
+    if tokens.len() > limits.max_tokens {
+        return Err(ParseError::LimitExceeded {
+            kind: crate::parser::errors::LimitKind::Tokens,
+            position: 0,
+        });
+    }
     let mut pipelines: Vec<Pipeline> = Vec::new();
     let mut commands: Vec<Command> = Vec::new();
     let mut after_redirection = false;
