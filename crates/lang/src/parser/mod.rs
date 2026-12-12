@@ -7,6 +7,7 @@ use crate::parser::lexer::Token;
 use crate::parser::normalize::normalize_name;
 use crate::parser::normalize::parse_test_id;
 use crate::parser::priority::infer_priority;
+use crate::parser::span::Span;
 use crate::parser::suffixes::{strip_optional, strip_urgency, strip_verbosity};
 
 /// Resource bounds enforced by [`parse`] / [`parse_with_limits`].
@@ -100,14 +101,14 @@ pub fn parse_with_limits(input: &str, limits: &ParseLimits) -> Result<Program, P
     if input.len() > limits.max_source_bytes {
         return Err(ParseError::LimitExceeded {
             kind: crate::parser::errors::LimitKind::SourceBytes,
-            position: 0,
+            span: Span::new(0, 0),
         });
     }
     let tokens = lexer::lex_with_limits(input, limits)?;
     if tokens.len() > limits.max_tokens {
         return Err(ParseError::LimitExceeded {
             kind: crate::parser::errors::LimitKind::Tokens,
-            position: 0,
+            span: Span::new(0, 0),
         });
     }
     let mut pipelines: Vec<Pipeline> = Vec::new();
@@ -121,19 +122,25 @@ pub fn parse_with_limits(input: &str, limits: &ParseLimits) -> Result<Program, P
         if after_redirection && !matches!(token, Token::And | Token::Or) {
             return Err(ParseError::InvalidRedirection {
                 token: token_str(token),
-                position: i,
+                span: tokens[i].span,
             });
         }
 
         match token {
             Token::And => {
-                push_pipeline(&mut commands, &mut pipelines, Op::And, token, i)?;
+                push_pipeline(
+                    &mut commands,
+                    &mut pipelines,
+                    Op::And,
+                    token,
+                    tokens[i].span,
+                )?;
                 after_redirection = false;
                 i += 1;
             }
 
             Token::Or => {
-                push_pipeline(&mut commands, &mut pipelines, Op::Or, token, i)?;
+                push_pipeline(&mut commands, &mut pipelines, Op::Or, token, tokens[i].span)?;
                 after_redirection = false;
                 i += 1;
             }
@@ -142,7 +149,7 @@ pub fn parse_with_limits(input: &str, limits: &ParseLimits) -> Result<Program, P
                 if commands.is_empty() {
                     return Err(ParseError::MissingOperator {
                         token: token_str(token),
-                        position: i,
+                        span: tokens[i].span,
                     });
                 }
                 let op = if matches!(token, Token::PipeErr) {
@@ -154,7 +161,7 @@ pub fn parse_with_limits(input: &str, limits: &ParseLimits) -> Result<Program, P
                     if last.pipe.is_some() {
                         return Err(ParseError::MissingOperator {
                             token: token_str(token),
-                            position: i,
+                            span: tokens[i].span,
                         });
                     }
                     last.pipe = Some(op);
@@ -166,13 +173,13 @@ pub fn parse_with_limits(input: &str, limits: &ParseLimits) -> Result<Program, P
                 if commands.is_empty() {
                     return Err(ParseError::InvalidRedirection {
                         token: token_str(token),
-                        position: i,
+                        span: tokens[i].span,
                     });
                 }
                 if i + 1 >= tokens.len() {
                     return Err(ParseError::InvalidRedirection {
                         token: token_str(token),
-                        position: i,
+                        span: tokens[i].span,
                     });
                 }
                 let target_token = &tokens[i + 1].token;
@@ -187,7 +194,7 @@ pub fn parse_with_limits(input: &str, limits: &ParseLimits) -> Result<Program, P
                 ) {
                     return Err(ParseError::InvalidRedirection {
                         token: token_str(token),
-                        position: i,
+                        span: tokens[i].span,
                     });
                 }
                 let target = match target_token {
@@ -204,7 +211,7 @@ pub fn parse_with_limits(input: &str, limits: &ParseLimits) -> Result<Program, P
                     _ => {
                         return Err(ParseError::InvalidRedirection {
                             token: token_str(token),
-                            position: i,
+                            span: tokens[i].span,
                         })
                     }
                 };
@@ -224,12 +231,12 @@ pub fn parse_with_limits(input: &str, limits: &ParseLimits) -> Result<Program, P
                 return Err(if w.starts_with('!') {
                     ParseError::InvalidBang {
                         token: w.clone(),
-                        position: i,
+                        span: tokens[i].span,
                     }
                 } else {
                     ParseError::MissingOperator {
                         token: w.clone(),
-                        position: i,
+                        span: tokens[i].span,
                     }
                 });
             }
@@ -237,7 +244,7 @@ pub fn parse_with_limits(input: &str, limits: &ParseLimits) -> Result<Program, P
             Token::VarRef(_) | Token::Interpolated(_) => {
                 return Err(ParseError::MissingOperator {
                     token: token_str(token),
-                    position: i,
+                    span: tokens[i].span,
                 });
             }
 
@@ -246,7 +253,7 @@ pub fn parse_with_limits(input: &str, limits: &ParseLimits) -> Result<Program, P
                     if last.pipe.is_none() {
                         return Err(ParseError::MissingOperator {
                             token: raw.clone(),
-                            position: i,
+                            span: tokens[i].span,
                         });
                     }
                 }
@@ -255,20 +262,20 @@ pub fn parse_with_limits(input: &str, limits: &ParseLimits) -> Result<Program, P
                 let (after_urgency, urgency) =
                     strip_urgency(raw).ok_or_else(|| ParseError::InvalidBang {
                         token: raw.clone(),
-                        position: i,
+                        span: tokens[i].span,
                     })?;
                 let (after_verbosity, verbosity) = strip_verbosity(after_urgency);
                 let (bare_token, optional) =
                     strip_optional(after_verbosity).map_err(|_| ParseError::InvalidSuffix {
                         token: raw.clone(),
-                        position: i,
+                        span: tokens[i].span,
                     })?;
 
                 // Split command name, primary arg, and builder chain.
                 let parts =
                     parse_builder_chain(bare_token).map_err(|_| ParseError::MalformedChain {
                         token: raw.clone(),
-                        position: i,
+                        span: tokens[i].span,
                     })?;
                 let (cmd_raw, args) = (parts.name, parts.args);
 
@@ -276,7 +283,7 @@ pub fn parse_with_limits(input: &str, limits: &ParseLimits) -> Result<Program, P
                 {
                     return Err(ParseError::InvalidDigits {
                         token: raw.clone(),
-                        position: i,
+                        span: tokens[i].span,
                     });
                 }
 
@@ -323,12 +330,12 @@ fn push_pipeline(
     pipelines: &mut Vec<Pipeline>,
     op: Op,
     token: &Token,
-    position: usize,
+    span: Span,
 ) -> Result<(), ParseError> {
     if commands.is_empty() {
         return Err(ParseError::MissingOperator {
             token: token_str(token),
-            position,
+            span,
         });
     }
     pipelines.push(Pipeline {

@@ -98,7 +98,7 @@ fn split_respecting_parens(
                 if depth > max_depth {
                     return Err(ParseError::LimitExceeded {
                         kind: LimitKind::ParenDepth,
-                        position: i,
+                        span: Span::new(i, i + 1),
                     });
                 }
                 start.get_or_insert(i);

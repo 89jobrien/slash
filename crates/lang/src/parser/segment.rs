@@ -1,6 +1,7 @@
 //! Splits interpolated values into literal text and variable-reference segments.
 
 use crate::parser::errors::ParseError;
+use crate::parser::span::Span;
 
 /// A fragment of an interpolated string.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -53,7 +54,7 @@ pub fn segment(input: &str) -> Result<Vec<Segment>, ParseError> {
                         .find('}')
                         .ok_or_else(|| ParseError::UnclosedVariable {
                             token: input.to_string(),
-                            position: i,
+                            span: Span::new(i, input.len()),
                         })?;
                 if i > literal_start {
                     segments.push(Segment::Literal(input[literal_start..i].to_string()));

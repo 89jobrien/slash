@@ -24,6 +24,12 @@ impl Span {
     }
 }
 
+impl std::fmt::Display for Span {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}..{}", self.start, self.end)
+    }
+}
+
 /// Derive the 1-based `(line, column)` of `span.start` in `source`.
 /// Columns count bytes from the last newline.
 pub fn line_col(source: &str, span: Span) -> (usize, usize) {

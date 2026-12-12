@@ -4,6 +4,7 @@ use slash_lang::parser::ast::{Arg, Priority, Urgency};
 use slash_lang::parser::errors::ParseError;
 use slash_lang::parser::parse;
 use slash_lang::parser::segment::Segment;
+use slash_lang::parser::span::Span;
 
 fn arg(name: &str, value: Option<&str>) -> Arg {
     Arg {
@@ -92,7 +93,7 @@ fn unmatched_open_paren_is_error() {
         parse("/build.flag(val"),
         Err(ParseError::MalformedChain {
             token: "/build.flag(val".to_string(),
-            position: 0
+            span: Span::new(0, 15)
         })
     );
 }
@@ -103,7 +104,7 @@ fn unmatched_close_paren_is_error() {
         parse("/build.flag)val("),
         Err(ParseError::MalformedChain {
             token: "/build.flag)val(".to_string(),
-            position: 0
+            span: Span::new(0, 16)
         })
     );
 }
@@ -114,7 +115,7 @@ fn extra_close_paren_in_value_is_error() {
         parse("/build.flag(val))"),
         Err(ParseError::MalformedChain {
             token: "/build.flag(val))".to_string(),
-            position: 0
+            span: Span::new(0, 17)
         })
     );
 }
