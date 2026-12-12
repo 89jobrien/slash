@@ -271,6 +271,7 @@ pub mod lexer;
 pub mod normalize;
 pub mod priority;
 pub mod segment;
+pub mod span;
 pub mod suffixes;
 
 fn push_pipeline(
