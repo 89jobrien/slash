@@ -3,7 +3,7 @@
 use crate::parser::ast::{Command, Op, Pipeline, Program, Redirection};
 use crate::parser::chain::parse_builder_chain;
 use crate::parser::errors::ParseError;
-use crate::parser::lexer::{lex, Token};
+use crate::parser::lexer::Token;
 use crate::parser::normalize::normalize_name;
 use crate::parser::normalize::parse_test_id;
 use crate::parser::priority::infer_priority;
@@ -103,7 +103,7 @@ pub fn parse_with_limits(input: &str, limits: &ParseLimits) -> Result<Program, P
             position: 0,
         });
     }
-    let tokens = lex(input)?;
+    let tokens = lexer::lex_with_limits(input, limits)?;
     if tokens.len() > limits.max_tokens {
         return Err(ParseError::LimitExceeded {
             kind: crate::parser::errors::LimitKind::Tokens,
@@ -116,7 +116,7 @@ pub fn parse_with_limits(input: &str, limits: &ParseLimits) -> Result<Program, P
 
     let mut i = 0;
     while i < tokens.len() {
-        let token = &tokens[i];
+        let token = &tokens[i].token;
 
         if after_redirection && !matches!(token, Token::And | Token::Or) {
             return Err(ParseError::InvalidRedirection {
@@ -175,7 +175,7 @@ pub fn parse_with_limits(input: &str, limits: &ParseLimits) -> Result<Program, P
                         position: i,
                     });
                 }
-                let target_token = &tokens[i + 1];
+                let target_token = &tokens[i + 1].token;
                 if matches!(
                     target_token,
                     Token::And
