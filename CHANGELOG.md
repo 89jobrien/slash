@@ -3,6 +3,14 @@
 This repository has no prior release tag, so the initial changelog covers the full
 Git history through `HEAD`.
 
+## 0.3.1 — 2026-12-14
+
+## Fixes
+
+- `obfsck` dependency switched from git to crates.io (`obfsck` 0.2.0, now
+  published there); fresh resolution (e.g. `cargo install --path`) no longer
+  breaks when the git repo's version moves on from the locked rev
+
 ## 0.3.0 — 2026-12-14
 
 Milestone A ("Harden") of the harden-then-host design: Slash programs fail
