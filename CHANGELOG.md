@@ -3,6 +3,39 @@
 This repository has no prior release tag, so the initial changelog covers the full
 Git history through `HEAD`.
 
+## 0.3.0 — 2026-12-14
+
+Milestone A ("Harden") of the harden-then-host design: Slash programs fail
+loudly and locatably instead of silently. Breaking changes to `ParseError`,
+`lex()`, `ExecutionError`, `CommandOutput`, `MethodDef`, and
+`CommandRegistry::register` — see the PR #62 description for the full list.
+
+## Features
+
+- parser byte spans on all tokens, commands, and errors (`669de97`, `e1993b7`, `e9cb5da`)
+- `ParseLimits`/`parse_with_limits` resource bounds; empty programs, empty
+  command names, and trailing operators rejected at parse time (`2fa0bf3`, `7d584c1`, `bc33554`)
+- structured `ExecutionError` variants with `Display`; `/exec` propagates real exit codes (`1baf7e0`)
+- method validation (`takes_value`, `Cardinality`) and fallible `register()` (`1baf7e0`)
+- pipefail pipeline semantics, optional-terminal context return, `MetadataPolicy` port (`b63b55f`)
+- CLI `--diagnostics=json` single-line JSON parse/execution diagnostics (`987b968`)
+- CLI `--help`/`-h` and complete usage text (`ee98ff7`)
+- `/exec` behind opt-in `exec` cargo feature (default off; CLI enables it) (`5b90cf4`)
+
+## Fixes
+
+- `/echo.text()` marked repeated so documented multi-`.text()` usage works (`62d6784`)
+- source-coordinate spans for classify and limit errors; braced redirect varrefs (`4038d5b`)
+- CI: install `protoc` for taskit, pin taskit rev, `taskit check ci`; cargo-rail-ci updated to v0.32 plan contract (`ffd7403`, `e3a1504`)
+
+## Other
+
+- rename `slash-cmd` crate to `slash` (`b24bf92`)
+- dependency bumps: openssl, rustls, rustls-webpki, quinn-proto, serde_with (`789fa07`)
+- apply cargo-rail unify, commit `.config/rail.toml`, restore unify gate (`34ad9af`)
+- harden-then-host design doc and 2026-12-14 builtin-policy amendment (`e98e299`, `dc1b288`)
+- CLI usage docs completed; identity-pipeline examples replaced (`630e93c`, `328f8d9`)
+
 ## 0.2.0 — 2026-11-08
 
 ## Features
