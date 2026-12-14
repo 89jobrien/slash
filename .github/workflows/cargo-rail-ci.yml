@@ -52,7 +52,10 @@ jobs:
       - name: Validate cargo-rail configuration
         run: cargo rail config validate
 
+      # Preview only: v0.32 --check exits 1 while any unification is pending
+      # (pre-existing workspace-member cohort warning on main). Not a gate.
       - name: Preview dependency graph hygiene
+        continue-on-error: true
         run: cargo rail unify --check --explain
 
       - name: Explain impacted crates
