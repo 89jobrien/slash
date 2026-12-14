@@ -89,14 +89,14 @@ refactor(executor): simplify pipe context handling
 
 ## Builtin Commands
 
-| Command   | Feature | Description            | Source                    |
-| --------- | ------- | ---------------------- | ------------------------- |
-| `/echo`   | always  | Produce text output    | `crates/lib/src/builtins` |
-| `/read`   | always  | Read file contents     | `crates/lib/src/builtins` |
-| `/write`  | always  | Write stdin to file    | `crates/lib/src/builtins` |
-| `/exec`   | always  | Run shell command      | `crates/lib/src/builtins` |
-| `/find`   | always  | Glob-based file search | `crates/lib/src/builtins` |
-| `/obfsck` | feature | Redact secrets/PII     | `crates/lib/src/builtins` |
+| Command   | Feature | Description                                                         | Source                    |
+| --------- | ------- | ------------------------------------------------------------------- | ------------------------- |
+| `/echo`   | always  | Produce text output                                                 | `crates/lib/src/builtins` |
+| `/read`   | always  | Read file contents                                                  | `crates/lib/src/builtins` |
+| `/write`  | always  | Write stdin to file                                                 | `crates/lib/src/builtins` |
+| `/exec`   | feature | Run shell command (opt-in `exec` feature, default off; CLI enables) | `crates/lib/src/builtins` |
+| `/find`   | always  | Glob-based file search                                              | `crates/lib/src/builtins` |
+| `/obfsck` | feature | Redact secrets/PII                                                  | `crates/lib/src/builtins` |
 
 Build without obfsck: `cargo build -p slash-lib --no-default-features`
 

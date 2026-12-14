@@ -5,6 +5,12 @@
 Make Slash programs fail loudly and locatably instead of silently, then make the
 language hostable by agent/hook embedders, then add three small syntax extensions.
 
+Slash programs are also the replacement for heredocs and long shell pipelines
+in CI/infra files: structured, observable, and locally testable in place of
+inline bash. New capability arrives as structured builtins or host-declared,
+policy-checked externals — never as composition through an inline shell string
+(see Amendment 2026-12-14 below).
+
 ## Approved Approach
 
 "Harden-then-Host" (A→C, cherry-pick B): A hardens parser/executor semantics with
@@ -299,6 +305,9 @@ Builtins in C: `/exec.…cwd(path)`, `/exec.…timeout(ms)` (soft failure:
 `success=false, exit_code=None` on expiry; kill child), policy checks in
 `/read`/`/write`/`/find`/`/exec`, executor checks `check_write` before redirect
 sink writes, `/find.…depth(n)` + root `.gitignore` subset + binary skip.
+`/exec` itself moves behind an opt-in `exec` cargo feature (default off; the
+`slash` CLI enables it explicitly as the trusted local host) — see Amendment
+2026-12-14.
 
 CLI (`slash`): `--file <path>` reads program source; `--config <path>` loads
 `HostConfig`; `--run <name>` executes a workflow; `-` reads stdin.
@@ -369,8 +378,22 @@ B:
   pipeline grouping, `!cmd` negation, background `&`, `2>` redirect,
   `${VAR-default}` (unset-only) variant.
 - `ignore` crate for `/find` (hand-rolled `.gitignore` subset instead).
-- New builtins beyond config-generated externals.
+- New builtins that bypass the ports, and capability-via-`/exec` composition
+  (see Amendment 2026-12-14).
 - Deprecation/removal of priority/urgency/verbosity AST fields.
+
+## Amendment 2026-12-14 — builtin policy
+
+Observability and host control are the point of the language: every capability
+should be a _structured_ builtin (declared `MethodDef`s, policy-checked,
+observer-visible) or a host-declared external under `CapabilityPolicy`.
+`/exec` — an opaque `sh -c` string whose internal subcommands, redirects, and
+writes are invisible to observers and unchecked by policy — is therefore
+demoted behind the opt-in `exec` cargo feature (default off; the `slash` CLI
+enables it explicitly). "Compose it with /exec" is not an accepted extension
+mechanism. Motivating example for structured file commands: the cargo-rail-ci
+README-badge step (~55 lines of bash heredoc in YAML) should become a Slash
+program (`/read` → edit → `/write`) once an `/edit`-class builtin exists.
 
 ## Sequencing
 
