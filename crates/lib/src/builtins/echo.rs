@@ -36,7 +36,7 @@ impl SlashCommand for Echo {
     }
 
     fn methods(&self) -> &[MethodDef] {
-        static METHODS: [MethodDef; 1] = [MethodDef::with_value("text")];
+        static METHODS: [MethodDef; 1] = [MethodDef::with_value("text").repeated()];
         &METHODS
     }
 

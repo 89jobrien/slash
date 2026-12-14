@@ -203,7 +203,7 @@ mod tests {
             .iter()
             .find(|command| command.name() == "echo")
             .unwrap();
-        assert_eq!(echo.methods(), [MethodDef::with_value("text")]);
+        assert_eq!(echo.methods(), [MethodDef::with_value("text").repeated()]);
     }
 
     #[test]
@@ -426,8 +426,35 @@ mod tests {
 
     #[test]
     fn duplicate_once_method_rejected() {
-        let err = exec_err("/echo.text(a).text(b)");
+        let err = exec_err("/exec.verbose.verbose");
         assert!(matches!(err, ExecutionError::CommandFailed { .. }));
+    }
+
+    #[test]
+    fn echo_repeated_text_methods() {
+        let reg = registry();
+        let ex = Executor::new(reg);
+        let prog = parse("/echo.text(a).text(b)").unwrap();
+        let result = ex.execute(&prog).unwrap();
+        match result {
+            Some(PipeValue::Bytes(b)) => assert_eq!(String::from_utf8(b).unwrap(), "a b\n"),
+            _ => panic!("expected bytes"),
+        }
+    }
+
+    #[test]
+    fn redirect_var_boundary_preserved() {
+        let mut env = SlenvLoader::empty();
+        let prefix = std::env::temp_dir().join(format!("slash-redir-{}/out-", std::process::id()));
+        std::fs::create_dir_all(prefix.parent().unwrap()).unwrap();
+        env.insert_mut("D", prefix.to_string_lossy().to_string());
+        let reg = CommandRegistry::new(env);
+        let ex = Executor::new(reg);
+        ex.execute(&parse("/echo(hi) > ${D}suffix").unwrap())
+            .unwrap();
+        let path = format!("{}suffix", prefix.display());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "hi\n");
+        std::fs::remove_file(path).unwrap();
     }
 
     #[test]
