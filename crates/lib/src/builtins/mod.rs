@@ -1,6 +1,7 @@
 //! Built-in command implementations and their default registry set.
 
 mod echo;
+#[cfg(feature = "exec")]
 mod exec;
 mod find;
 #[cfg(feature = "obfsck")]
@@ -9,6 +10,7 @@ mod read;
 mod write;
 
 pub use echo::Echo;
+#[cfg(feature = "exec")]
 pub use exec::Exec;
 pub use find::Find;
 #[cfg(feature = "obfsck")]
@@ -25,9 +27,10 @@ pub fn all() -> Vec<Box<dyn SlashCommand>> {
         Box::new(Echo),
         Box::new(Read),
         Box::new(Write),
-        Box::new(Exec),
         Box::new(Find),
     ];
+    #[cfg(feature = "exec")]
+    cmds.push(Box::new(Exec));
     #[cfg(feature = "obfsck")]
     cmds.push(Box::new(Obfsck));
     cmds
