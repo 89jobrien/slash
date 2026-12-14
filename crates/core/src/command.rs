@@ -5,6 +5,15 @@ use slash_lang::parser::segment::Segment;
 
 use crate::executor::{CommandOutput, ExecutionError, PipeValue};
 
+/// How many times a builder-chain method may appear on one command.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Cardinality {
+    /// The method may appear at most once.
+    Once,
+    /// The method may appear any number of times.
+    Repeated,
+}
+
 /// Describes a single builder-chain method that a command accepts.
 ///
 /// Used by the registry to validate `.method()` calls before dispatch.
@@ -14,6 +23,8 @@ pub struct MethodDef {
     pub name: &'static str,
     /// Whether this method requires a value: `.method(value)` vs `.flag`.
     pub takes_value: bool,
+    /// How many times the method may appear.
+    pub cardinality: Cardinality,
 }
 
 impl MethodDef {
@@ -22,6 +33,7 @@ impl MethodDef {
         Self {
             name,
             takes_value: false,
+            cardinality: Cardinality::Once,
         }
     }
 
@@ -30,7 +42,14 @@ impl MethodDef {
         Self {
             name,
             takes_value: true,
+            cardinality: Cardinality::Once,
         }
+    }
+
+    /// Allow this method to appear repeatedly on one command.
+    pub const fn repeated(mut self) -> Self {
+        self.cardinality = Cardinality::Repeated;
+        self
     }
 }
 

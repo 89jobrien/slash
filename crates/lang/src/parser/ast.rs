@@ -1,5 +1,7 @@
 //! Defines the serializable AST for Slash programs, pipelines, and commands.
 
+use crate::parser::span::Span;
+
 /// The root of a parsed slash-command program.
 ///
 /// A program is a sequence of [`Pipeline`]s connected by `&&` / `||` operators.
@@ -89,6 +91,10 @@ impl Arg {
 pub struct Command {
     /// The original token as it appeared in the input (e.g. `/Build.flag(v)!`).
     pub raw: String,
+    /// Byte span of the command token in the source (serde-defaulted for
+    /// backward compatibility with previously serialized ASTs).
+    #[serde(default)]
+    pub span: Span,
     /// Normalized lowercase name (e.g. `build`).
     pub name: String,
     /// Primary argument from `/cmd(value)` syntax.
@@ -153,6 +159,7 @@ impl Command {
     pub fn new(name: String, priority: Priority) -> Self {
         Self {
             raw: String::new(),
+            span: Span::default(),
             name,
             primary: None,
             args: vec![],

@@ -23,7 +23,7 @@ pub mod registry;
 // downstream crates (slash). Add items explicitly on each slash-core change.
 pub mod command {
     pub use slash_core::command::{
-        ArgResolver, MethodDef, NoopArgResolver, SlashCommand, SlenvArgResolver,
+        ArgResolver, Cardinality, MethodDef, NoopArgResolver, SlashCommand, SlenvArgResolver,
     };
 }
 pub mod env {
@@ -32,7 +32,7 @@ pub mod env {
 pub mod executor {
     pub use slash_core::executor::{
         CommandOutput, CommandRunner, Context, Execute, ExecutionError, Executor, FsOutputSink,
-        OutputSink, PipeValue,
+        MetadataPolicy, NoopMetadataPolicy, OutputSink, PipeValue,
     };
 }
 

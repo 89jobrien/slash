@@ -518,7 +518,7 @@ proptest! {
         let tokens = lex(&s).unwrap();
         let rejoined = tokens
             .iter()
-            .map(|t| match t {
+            .map(|t| match &t.token {
                 Token::Command(s) | Token::Word(s) => s.clone(),
                 Token::VarRef(k) => format!("${k}"),
                 Token::Interpolated(segs) => segs
@@ -538,7 +538,10 @@ proptest! {
             .collect::<Vec<_>>()
             .join(" ");
         let tokens2 = lex(&rejoined).unwrap();
-        prop_assert_eq!(tokens, tokens2, "input={:?}", s);
+        let only_tokens = |ts: &[slash_lang::parser::lexer::SpannedToken]| {
+            ts.iter().map(|t| t.token.clone()).collect::<Vec<_>>()
+        };
+        prop_assert_eq!(only_tokens(&tokens), only_tokens(&tokens2), "input={:?}", s);
     }
 }
 
@@ -591,8 +594,8 @@ proptest! {
         let input = format!("/{}  ${}", cmd, var);
         let tokens = lex(&input).expect("valid input");
         assert_eq!(tokens.len(), 2);
-        assert!(matches!(&tokens[0], Token::Command(_)));
-        assert_eq!(tokens[1], Token::VarRef(var.clone()));
+        assert!(matches!(&tokens[0].token, Token::Command(_)));
+        assert_eq!(tokens[1].token, Token::VarRef(var.clone()));
     }
 
     /// Braced vars in lex always produce VarRef when properly closed.
@@ -602,7 +605,7 @@ proptest! {
         let input = format!("${{{}}}", var);
         let tokens = lex(&input).expect("valid braced var");
         assert_eq!(tokens.len(), 1);
-        assert_eq!(tokens[0], Token::VarRef(var.clone()));
+        assert_eq!(tokens[0].token, Token::VarRef(var.clone()));
     }
 }
 

@@ -27,11 +27,14 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
+      - name: Install protobuf compiler
+        run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
+
       - name: Install taskit
-        run: cargo install --git https://github.com/89jobrien/taskit.git taskit
+        run: cargo install --git https://github.com/89jobrien/taskit.git --rev 4c2394f2de527fbb6634d0ddf4a1c9a52e61c1f4 taskit
 
       - name: Run CI pipeline
-        run: cargo xtask ci --fail-fast
+        run: cargo xtask check ci --fail-fast
 
   coverage:
     # TODO(workspace-coverage): enforce coverage across parser, core runtime, CLI, and facade crates.

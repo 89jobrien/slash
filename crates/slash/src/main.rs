@@ -17,7 +17,6 @@ use slash_lib::registry::CommandRegistry;
 
 fn main() {
     // TODO(config-host): load named workflows and external command definitions from configuration files.
-    // TODO(structured-diagnostics): add machine-readable parse and execution error output.
     let args: Vec<String> = std::env::args().collect();
 
     if matches!(args.get(1).map(String::as_str), Some("--version" | "-V")) {
@@ -30,6 +29,7 @@ fn main() {
         || std::env::var("SLASH_REDACT").is_ok_and(|v| v == "1" || v == "true");
     let list = args.iter().any(|a| a == "--list");
     let ast_json = args.iter().any(|a| a == "--ast-json");
+    let diagnostics_json = args.iter().any(|a| a == "--diagnostics=json");
 
     if list {
         let registry = CommandRegistry::new(SlenvLoader::new(&PathBuf::from(".")));
@@ -39,7 +39,9 @@ fn main() {
 
     let cmd_args: Vec<&str> = args[1..]
         .iter()
-        .filter(|a| *a != "--redact" && *a != "--list" && *a != "--ast-json")
+        .filter(|a| {
+            *a != "--redact" && *a != "--list" && *a != "--ast-json" && *a != "--diagnostics=json"
+        })
         .map(|s| s.as_str())
         .collect();
 
@@ -57,7 +59,19 @@ fn main() {
     let program = match parse(&input) {
         Ok(p) => p,
         Err(e) => {
-            eprintln!("parse error: {e}");
+            if diagnostics_json {
+                eprintln!(
+                    "{}",
+                    serde_json::json!({
+                        "diagnostic": "parse",
+                        "message": e.to_string(),
+                        "span": { "start": e.span().start, "end": e.span().end },
+                        "token": e.token(),
+                    })
+                );
+            } else {
+                eprintln!("parse error: {e}");
+            }
             std::process::exit(1);
         }
     };
@@ -89,12 +103,22 @@ fn main() {
             output(json.as_bytes(), redact);
         }
         Ok(None) => {}
-        Err(ExecutionError::Runner(msg)) => {
-            eprintln!("error: {msg}");
-            std::process::exit(1);
-        }
-        Err(ExecutionError::Redirect(msg)) => {
-            eprintln!("redirect error: {msg}");
+        Err(e) => {
+            if diagnostics_json {
+                eprintln!(
+                    "{}",
+                    serde_json::json!({
+                        "diagnostic": "execution",
+                        "message": e.to_string(),
+                    })
+                );
+            } else if matches!(e, ExecutionError::RedirectFailed { .. }) {
+                eprintln!("redirect error: {e}");
+            } else if matches!(e, ExecutionError::Cancelled) {
+                eprintln!("error: execution cancelled");
+            } else {
+                eprintln!("error: {e}");
+            }
             std::process::exit(1);
         }
     }

@@ -69,6 +69,32 @@ fn list_takes_precedence_over_ast_json() {
 }
 
 #[test]
+fn diagnostics_json_for_parse_error() {
+    let output = slash()
+        .args(["--diagnostics=json", "/a ! /b"])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    let v: serde_json::Value = serde_json::from_slice(&output.stderr).unwrap();
+    assert_eq!(v["diagnostic"], "parse");
+    assert_eq!(v["span"]["start"], 3);
+    assert_eq!(v["span"]["end"], 4);
+    assert_eq!(v["token"], "!");
+}
+
+#[test]
+fn diagnostics_json_for_execution_error() {
+    let output = slash()
+        .args(["--diagnostics=json", "/nonexistentcmd"])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    let v: serde_json::Value = serde_json::from_slice(&output.stderr).unwrap();
+    assert_eq!(v["diagnostic"], "execution");
+    assert!(v["message"].as_str().unwrap().contains("nonexistentcmd"));
+}
+
+#[test]
 fn ast_json_is_not_redacted() {
     let output = slash()
         .args(["--redact", "--ast-json", "/echo(sk-example)"])

@@ -91,3 +91,18 @@ fn redirection_truncate_and_append() {
         matches!(cmd.redirect, Some(slash_lang::parser::ast::Redirection::Append(ref f)) if f == "audit.log")
     );
 }
+
+#[test]
+fn redirection_var_targets_are_braced() {
+    let prog = parse("/build > ${DIR}suffix").unwrap();
+    let cmd = &prog.pipelines[0].commands[0];
+    assert!(
+        matches!(cmd.redirect, Some(slash_lang::parser::ast::Redirection::Truncate(ref f)) if f == "${DIR}suffix")
+    );
+
+    let prog = parse("/build > $OUT").unwrap();
+    let cmd = &prog.pipelines[0].commands[0];
+    assert!(
+        matches!(cmd.redirect, Some(slash_lang::parser::ast::Redirection::Truncate(ref f)) if f == "${OUT}")
+    );
+}

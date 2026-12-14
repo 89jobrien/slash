@@ -141,7 +141,9 @@ As a user, I want numeric suffixes only on `/test` so other commands stay clean.
   suffixes. Digits remain valid in primary and builder argument values.
 - **FR-010**: Normalize command identity by lowercasing and removing separators; priority is
   inferred from the original token shape.
-- **FR-011**: Errors must be explicit and point to the offending token (invalid `!` placement, missing operator, invalid digits, redirection misuse).
+- **FR-011**: Errors must be explicit and point to the offending token by byte span (invalid `!` placement, missing operator, invalid digits, redirection misuse, empty program/name, trailing operator). The CLI `--diagnostics=json` flag emits machine-readable parse diagnostics (`span`, `token`, `message`) and execution diagnostics (`message`) as single-line JSON on stderr.
+- **FR-012**: Parsing enforces resource limits (`ParseLimits` defaults: 65536 source bytes, 4096 tokens, 256 pipelines, 256 commands per pipeline, 64 paren depth). Exceeding a limit is a `LimitExceeded` parse error naming the limit kind; `parse_with_limits` accepts custom bounds.
+- **FR-013**: Pipeline success uses pipefail semantics: a pipeline succeeds only if every non-optional command succeeds. Optional (`?`) command failures never fail a pipeline; they capture-and-continue, and a trailing optional chain with no terminal command yields its accumulated context as the pipeline output. This amends FR-004/FR-005 gating examples accordingly.
 
 ### Non-Functional Requirements
 
@@ -170,7 +172,9 @@ As a user, I want numeric suffixes only on `/test` so other commands stay clean.
   - `||` runs the right side only when `CommandOutput.success` is false.
   - A conditional branch that runs receives the previous pipeline output as its initial input.
   - `|` pipes stdout; `|&` pipes stdout+stderr.
-  - Redirection attaches to final command in pipeline only.
+  - Pipeline success is the AND of its non-optional commands (pipefail); optional failures do not affect it (FR-013).
+  - Redirection attaches to final command in pipeline only; `$VAR` references in the target are resolved before writing.
+  - Command priority/urgency/verbosity/test IDs are exposed to hosts via the `MetadataPolicy` port; the executor does not act on them.
 
 ## Success Criteria
 

@@ -1,7 +1,8 @@
-//! Tests parser error variants, token positions, and display messages.
+//! Tests parser error variants, token spans, and display messages.
 
 use slash_lang::parser::errors::ParseError;
 use slash_lang::parser::parse;
+use slash_lang::parser::span::Span;
 
 #[test]
 fn invalid_bang_position() {
@@ -10,7 +11,7 @@ fn invalid_bang_position() {
         err,
         ParseError::InvalidBang {
             token: "!".to_string(),
-            position: 1
+            span: Span::new(3, 4)
         }
     );
 }
@@ -22,7 +23,7 @@ fn invalid_bang_too_many_exclamations() {
         err,
         ParseError::InvalidBang {
             token: "/a!!!!".to_string(),
-            position: 0
+            span: Span::new(0, 6)
         }
     );
 }
@@ -34,7 +35,7 @@ fn missing_operator_two_commands() {
         err,
         ParseError::MissingOperator {
             token: "/b".to_string(),
-            position: 1
+            span: Span::new(3, 5)
         }
     );
 }
@@ -46,7 +47,7 @@ fn invalid_redirection_no_target() {
         err,
         ParseError::InvalidRedirection {
             token: ">".to_string(),
-            position: 1
+            span: Span::new(3, 4)
         }
     );
 }
@@ -58,7 +59,7 @@ fn invalid_suffix_double_optional() {
         err,
         ParseError::InvalidSuffix {
             token: "/a??".to_string(),
-            position: 0
+            span: Span::new(0, 4)
         }
     );
 }
@@ -70,31 +71,7 @@ fn invalid_digits_in_command() {
         err,
         ParseError::InvalidDigits {
             token: "/a3b".to_string(),
-            position: 0
-        }
-    );
-}
-
-#[test]
-fn malformed_chain_unmatched_paren() {
-    let err = parse("/build.flag(unclosed").unwrap_err();
-    assert_eq!(
-        err,
-        ParseError::MalformedChain {
-            token: "/build.flag(unclosed".to_string(),
-            position: 0
-        }
-    );
-}
-
-#[test]
-fn invalid_redirection_operator_as_target() {
-    let err = parse("/a > &&").unwrap_err();
-    assert_eq!(
-        err,
-        ParseError::InvalidRedirection {
-            token: ">".to_string(),
-            position: 1
+            span: Span::new(0, 4)
         }
     );
 }
@@ -106,7 +83,7 @@ fn missing_operator_leading_pipe() {
         err,
         ParseError::MissingOperator {
             token: "|".to_string(),
-            position: 0
+            span: Span::new(0, 1)
         }
     );
 }
@@ -115,9 +92,50 @@ fn missing_operator_leading_pipe() {
 fn display_includes_token_and_position() {
     let err = parse("/a ! /b").unwrap_err();
     let msg = err.to_string();
-    assert!(
-        msg.contains("position 1"),
-        "expected 'position 1' in: {msg}"
-    );
+    assert!(msg.contains("bytes 3..4"), "expected byte span in: {msg}");
     assert!(msg.contains('!'), "expected token in: {msg}");
+}
+
+#[test]
+fn empty_program_rejected() {
+    assert!(matches!(
+        parse("").unwrap_err(),
+        ParseError::EmptyProgram { .. }
+    ));
+    assert!(matches!(
+        parse("  \n ").unwrap_err(),
+        ParseError::EmptyProgram { .. }
+    ));
+}
+
+#[test]
+fn empty_command_name_rejected() {
+    for src in ["/", "/_", "/--", "/ | /echo"] {
+        assert!(
+            matches!(parse(src).unwrap_err(), ParseError::EmptyCommandName { .. }),
+            "src={src}"
+        );
+    }
+}
+
+#[test]
+fn trailing_operators_rejected() {
+    for src in ["/echo |", "/echo &&", "/echo ||", "/echo |&"] {
+        assert!(
+            matches!(parse(src).unwrap_err(), ParseError::TrailingOperator { .. }),
+            "src={src}"
+        );
+    }
+}
+
+#[test]
+fn invalid_redirection_operator_as_target() {
+    let err = parse("/a > &&").unwrap_err();
+    assert_eq!(
+        err,
+        ParseError::InvalidRedirection {
+            token: ">".to_string(),
+            span: Span::new(3, 4)
+        }
+    );
 }

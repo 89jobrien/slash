@@ -3,6 +3,7 @@
 use slash_lang::parser::ast::Urgency;
 use slash_lang::parser::errors::ParseError;
 use slash_lang::parser::parse;
+use slash_lang::parser::span::Span;
 use slash_lang::parser::suffixes::strip_optional;
 
 #[test]
@@ -18,7 +19,7 @@ fn double_optional_is_parse_error() {
         parse("/foo??"),
         Err(ParseError::InvalidSuffix {
             token: "/foo??".to_string(),
-            position: 0
+            span: Span::new(0, 6)
         })
     );
 }

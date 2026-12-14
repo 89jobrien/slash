@@ -18,9 +18,10 @@ impl TryFrom<&Arg> for ExecMethod {
     fn try_from(arg: &Arg) -> Result<Self, Self::Error> {
         match arg.name.as_str() {
             "verbose" => Ok(Self::Verbose),
-            other => Err(ExecutionError::Runner(format!(
-                "/exec: unknown method '.{other}'"
-            ))),
+            other => Err(ExecutionError::CommandFailed {
+                command: "exec".to_string(),
+                message: format!("unknown method '.{other}'"),
+            }),
         }
     }
 }
@@ -55,8 +56,9 @@ impl SlashCommand for Exec {
             .map(ExecMethod::try_from)
             .collect::<Result<_, _>>()?;
 
-        let cmd_str = primary.ok_or_else(|| {
-            ExecutionError::Runner("/exec requires a command: /exec(cargo test)".into())
+        let cmd_str = primary.ok_or_else(|| ExecutionError::CommandFailed {
+            command: "exec".to_string(),
+            message: "requires a command: /exec(cargo test)".to_string(),
         })?;
 
         let stdin_bytes: Option<&[u8]> = match input {
@@ -91,7 +93,10 @@ impl SlashCommand for Exec {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
-            .map_err(|e| ExecutionError::Runner(format!("/exec({}): {}", cmd_str, e)))?;
+            .map_err(|e| ExecutionError::CommandFailed {
+                command: "exec".to_string(),
+                message: format!("failed to start '{cmd_str}': {e}"),
+            })?;
 
         if let Some(data) = effective_stdin {
             if let Some(mut stdin) = child.stdin.take() {
@@ -102,7 +107,10 @@ impl SlashCommand for Exec {
 
         let output = child
             .wait_with_output()
-            .map_err(|e| ExecutionError::Runner(format!("/exec({}): {}", cmd_str, e)))?;
+            .map_err(|e| ExecutionError::CommandFailed {
+                command: "exec".to_string(),
+                message: format!("failed to wait for '{cmd_str}': {e}"),
+            })?;
 
         let verbose = methods.iter().any(|m| matches!(m, ExecMethod::Verbose));
         if verbose && !output.stderr.is_empty() {
@@ -110,7 +118,6 @@ impl SlashCommand for Exec {
             let _ = std::io::stderr().write_all(&output.stderr);
         }
 
-        let success = output.status.success();
         let stdout = if output.stdout.is_empty() {
             None
         } else {
@@ -122,10 +129,10 @@ impl SlashCommand for Exec {
             Some(output.stderr)
         };
 
-        Ok(CommandOutput {
+        Ok(CommandOutput::exited(
             stdout,
             stderr,
-            success,
-        })
+            output.status.code().unwrap_or(-1),
+        ))
     }
 }
