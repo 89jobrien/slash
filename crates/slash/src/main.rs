@@ -2,7 +2,8 @@
 //!
 //! The binary executes a Slash program supplied as command-line text. `--list`
 //! reports registered commands and builder methods, `--ast-json` prints the parsed
-//! program without executing it, and `--redact` filters final execution output
+//! program without executing it, `--diagnostics=json` emits single-line JSON
+//! diagnostics on stderr, and `--redact` filters final execution output
 //! through the standard `obfsck` policy.
 
 use std::io::Write as _;
@@ -15,12 +16,25 @@ use slash_lib::executor::{Execute, ExecutionError, Executor, PipeValue};
 use slash_lib::parser::parse;
 use slash_lib::registry::CommandRegistry;
 
+const USAGE: &str = "\
+usage: slash [--redact] [--diagnostics=json] <command-string>
+       slash --list
+       slash --ast-json <command-string>
+       slash --version
+       slash --help
+";
+
 fn main() {
     // TODO(config-host): load named workflows and external command definitions from configuration files.
     let args: Vec<String> = std::env::args().collect();
 
     if matches!(args.get(1).map(String::as_str), Some("--version" | "-V")) {
         println!("slash {}", env!("CARGO_PKG_VERSION"));
+        return;
+    }
+
+    if matches!(args.get(1).map(String::as_str), Some("--help" | "-h")) {
+        print!("{USAGE}");
         return;
     }
 
@@ -46,10 +60,8 @@ fn main() {
         .collect();
 
     if cmd_args.is_empty() {
-        eprintln!("usage: slash [--redact] <command-string>");
-        eprintln!("       slash --list");
-        eprintln!("       slash --ast-json <command-string>");
-        eprintln!("  e.g. slash '/read(Cargo.toml) | /echo'");
+        eprint!("{USAGE}");
+        eprintln!("  e.g. slash '/read(Cargo.toml) | /write(copy.toml)'");
         eprintln!("  env: SLASH_REDACT=1 for auto-redaction");
         std::process::exit(1);
     }

@@ -9,7 +9,7 @@
 //!
 //! ```rust
 //! # fn main() -> Result<(), Box<dyn std::error::Error>> {
-//! let program = slash_lang::parser::parse("/read(Cargo.toml) | /echo")?;
+//! let program = slash_lang::parser::parse("/read(Cargo.toml) | /write(out.txt)")?;
 //! assert_eq!(program.pipelines[0].commands.len(), 2);
 //! # Ok(())
 //! # }
