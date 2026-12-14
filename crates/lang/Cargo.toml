@@ -4,8 +4,8 @@ version = "0.2.0"
 edition = "2021"
 description = "Parser and AST for the slash-command language"
 readme = "../../README.md"
-license = "MIT OR Apache-2.0"
-repository = "https://github.com/89jobrien/slash"
+license = { workspace = true }
+repository = { workspace = true }
 keywords = ["parser", "slash", "command", "dsl"]
 categories = ["parsing"]
 rust-version.workspace = true
@@ -15,4 +15,3 @@ serde = { workspace = true } #unified
 thiserror = { workspace = true }
 
 [dev-dependencies]
-proptest = { workspace = true }

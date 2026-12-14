@@ -2231,7 +2231,6 @@ dependencies = [
 name = "slash-lang"
 version = "0.2.0"
 dependencies = [
- "proptest",
  "serde",
  "thiserror 2.0.18",
 ]
