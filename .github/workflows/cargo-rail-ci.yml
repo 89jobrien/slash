@@ -49,9 +49,6 @@ jobs:
             cargo rail init
           fi
 
-      - name: Synchronize cargo-rail configuration
-        run: cargo rail config sync
-
       - name: Validate cargo-rail configuration
         run: cargo rail config validate
 
@@ -67,7 +64,7 @@ jobs:
           if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
             cargo rail plan --from "${PUSH_BEFORE}" --to "${GITHUB_SHA}" --explain
           else
-            cargo rail plan --merge-base --explain
+            cargo rail plan --explain
           fi
 
       - name: Planner gate
@@ -78,21 +75,19 @@ jobs:
         run: |
           set -euo pipefail
           if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
-            OUTPUT=$(cargo rail plan --from "${PUSH_BEFORE}" --to "${GITHUB_SHA}" -f github)
+            OUTPUT=$(cargo rail plan --from "${PUSH_BEFORE}" --to "${GITHUB_SHA}" --json)
           else
-            OUTPUT=$(cargo rail plan --merge-base -f github)
+            OUTPUT=$(cargo rail plan --json)
           fi
           echo "$OUTPUT"
-          # should_run=true when test or build surface is active
-          BUILD=$(echo "$OUTPUT" | grep '^build=' | cut -d= -f2 || echo "false")
-          TEST=$(echo "$OUTPUT" | grep '^test=' | cut -d= -f2 || echo "false")
-          if [ "${BUILD}" = "true" ] || [ "${TEST}" = "true" ]; then
+          # should_run=true when the planner requires any work item
+          REQUIRED=$(printf '%s' "$OUTPUT" | jq -r '.required | length')
+          if [ "${REQUIRED:-0}" -gt 0 ]; then
             echo "should_run=true" >> "$GITHUB_OUTPUT"
           else
             echo "should_run=false" >> "$GITHUB_OUTPUT"
           fi
-          # scope_json is emitted directly by cargo-rail under that key
-          SCOPE=$(echo "$OUTPUT" | grep '^scope_json=' | cut -d= -f2- || echo '{}')
+          SCOPE=$(printf '%s' "$OUTPUT" | jq -c '.required')
           echo "scope_json=${SCOPE}" >> "$GITHUB_OUTPUT"
 
   targeted-ci:
@@ -109,27 +104,19 @@ jobs:
       - name: Set up Rust toolchain
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Install cargo-rail binary
-        uses: brndnmtthws/rust-action-cargo-binstall@v1
+      - name: Install nextest
+        if: ${{ needs.plan.outputs.should_run == 'true' }}
+        uses: taiki-e/install-action@v2
         with:
-          packages: cargo-rail
+          tool: nextest
 
       - name: No-op when nothing changed
         if: ${{ needs.plan.outputs.should_run != 'true' }}
         run: echo "cargo-rail planner detected no affected crates."
 
-      - name: Run targeted checks for affected crates only
+      - name: Run workspace tests when planner requires work
         if: ${{ needs.plan.outputs.should_run == 'true' }}
-        shell: bash
-        env:
-          PUSH_BEFORE: ${{ github.event.before }}
-        run: |
-          set -euo pipefail
-          if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
-            cargo rail run --since "${PUSH_BEFORE}" --profile ci
-          else
-            cargo rail run --merge-base --profile ci
-          fi
+        run: cargo nextest run --workspace
 
   update-readme-badge:
     name: Update README badge
