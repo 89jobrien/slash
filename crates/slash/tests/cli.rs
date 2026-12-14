@@ -23,6 +23,24 @@ fn list_prints_registered_commands() {
 }
 
 #[test]
+fn help_prints_usage_to_stdout() {
+    let output = slash().arg("--help").output().unwrap();
+    assert!(output.status.success());
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    assert!(stdout.contains("usage: slash [--redact] [--diagnostics=json]"));
+    assert!(stdout.contains("slash --version"));
+}
+
+#[test]
+fn missing_command_prints_usage_to_stderr() {
+    let output = slash().output().unwrap();
+    assert!(!output.status.success());
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert!(stderr.contains("usage: slash [--redact] [--diagnostics=json]"));
+    assert!(stderr.contains("slash --help"));
+}
+
+#[test]
 fn ast_json_prints_without_execution() {
     let output = slash()
         .args(["--ast-json", "/Build.target(release)! | /echo"])
