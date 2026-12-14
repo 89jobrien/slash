@@ -18,24 +18,29 @@ Installable from crates.io as `cargo install slash` (binary name: `slash`).
 ## Command line
 
 ```text
-slash [--redact] <command-string>
+slash [--redact] [--diagnostics=json] <command-string>
 slash --list
 slash --ast-json <command-string>
+slash --version
+slash --help
 ```
 
-| Option       | Behavior                                                               |
-| ------------ | ---------------------------------------------------------------------- |
-| `--list`     | Print registered commands and accepted builder methods, sorted by name |
-| `--ast-json` | Print the parsed AST as pretty JSON without executing it               |
-| `--redact`   | Redact final execution output with obfsck's standard level             |
+| Option               | Behavior                                                                           |
+| -------------------- | ---------------------------------------------------------------------------------- |
+| `--list`             | Print registered commands and accepted builder methods, sorted by name             |
+| `--ast-json`         | Print the parsed AST as pretty JSON without executing it                           |
+| `--diagnostics=json` | On parse/execution error, print a single-line JSON diagnostic to stderr and exit 1 |
+| `--redact`           | Redact final execution output with obfsck's standard level                         |
+| `--version` / `-V`   | Print the `slash` version and exit                                                 |
+| `--help` / `-h`      | Print usage to stdout and exit 0                                                   |
 
 `SLASH_REDACT=1` and `SLASH_REDACT=true` also enable final-output redaction. AST JSON is not
 redacted because it is returned before command execution and output processing. When `--list` is
 present, listing takes precedence over parsing or AST output.
 
 The CLI currently uses a small hand-written argument parser rather than a CLI framework. Invoking
-it without a command prints usage to stderr and exits with status 1; there is no dedicated
-`--help` branch.
+it without a command prints the same usage text to stderr and exits with status 1; `--help`/`-h`
+prints it to stdout and exits 0.
 
 ## Examples
 
@@ -64,10 +69,17 @@ cargo run -p slash -- --redact '/echo(sk-example)'
 SLASH_REDACT=1 cargo run -p slash -- '/echo(sk-example)'
 ```
 
+Get machine-readable parse diagnostics (single-line JSON on stderr, exit 1):
+
+```bash
+cargo run -p slash -- --diagnostics=json '/echo(hello) |'
+```
+
 ## Execution and errors
 
 Parse errors, command-runner errors, redirect errors, and serialization errors are written to
-stderr and exit with status 1. Successful byte output is written directly to stdout. If execution
+stderr and exit with status 1. With `--diagnostics=json`, parse errors carry `span`/`token` and
+execution errors carry the structured error message, each as one JSON object per line. Successful byte output is written directly to stdout. If execution
 returns an optional-command `Context`, the CLI writes its JSON representation.
 
 The registry loads `.slenv` and `.env` from the current directory and may fall back to `dotenvx`
@@ -87,5 +99,5 @@ cargo fmt --all -- --check
 cargo build -p slash
 ```
 
-`tests/cli.rs` verifies command listing, AST JSON shape, non-execution in AST mode, mode precedence,
-and the separation between AST output and redaction.
+`tests/cli.rs` verifies command listing, usage/help output, AST JSON shape, non-execution in AST
+mode, mode precedence, JSON diagnostics, and the separation between AST output and redaction.
