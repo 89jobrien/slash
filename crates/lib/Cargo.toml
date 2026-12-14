@@ -13,6 +13,9 @@ rust-version.workspace = true
 [features]
 default = ["obfsck"]
 obfsck = ["dep:obfsck-lib"]
+# Opt-in: /exec (opaque `sh -c` subprocess) is not a default builtin.
+# Hosts enable it explicitly (the `slash` CLI does); see design doc amendment 2026-12-14.
+exec = []
 
 [dependencies]
 obfsck-lib = { package = "obfsck", version = "0.1.0", git = "https://github.com/89jobrien/obfsck", optional = true }

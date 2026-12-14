@@ -193,7 +193,9 @@ mod tests {
         commands.sort_unstable_by_key(|command| command.name());
 
         let names: Vec<_> = commands.iter().map(|command| command.name()).collect();
-        let mut expected = vec!["echo", "exec", "find", "read", "write"];
+        let mut expected = vec!["echo", "find", "read", "write"];
+        #[cfg(feature = "exec")]
+        expected.push("exec");
         #[cfg(feature = "obfsck")]
         expected.push("obfsck");
         expected.sort_unstable();
@@ -272,6 +274,7 @@ mod tests {
         let _ = std::fs::remove_file(&tmp);
     }
 
+    #[cfg(feature = "exec")]
     #[test]
     fn exec_runs_command() {
         let reg = registry();
@@ -284,6 +287,7 @@ mod tests {
         }
     }
 
+    #[cfg(feature = "exec")]
     #[test]
     fn exec_failure_propagates() {
         let reg = registry();
@@ -377,6 +381,7 @@ mod tests {
         std::fs::remove_file(path).unwrap();
     }
 
+    #[cfg(feature = "exec")]
     #[test]
     fn exec_receives_piped_stdin() {
         let ex = Executor::new(registry());
@@ -411,10 +416,10 @@ mod tests {
 
     #[test]
     fn flag_method_rejects_value() {
-        let err = exec_err("/exec.verbose(x)");
+        let err = exec_err("/write(output.txt).append(x)");
         assert!(matches!(
             err,
-            ExecutionError::CommandFailed { ref command, .. } if command == "exec"
+            ExecutionError::CommandFailed { ref command, .. } if command == "write"
         ));
     }
 
@@ -426,7 +431,7 @@ mod tests {
 
     #[test]
     fn duplicate_once_method_rejected() {
-        let err = exec_err("/exec.verbose.verbose");
+        let err = exec_err("/write(output.txt).append.append");
         assert!(matches!(err, ExecutionError::CommandFailed { .. }));
     }
 

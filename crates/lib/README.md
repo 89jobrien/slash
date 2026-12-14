@@ -38,17 +38,18 @@ cargo run -p slash-lib --example basic_pipeline
 
 ## Builtins
 
-| Command | Accepted method | Behavior |
-| --- | --- | --- |
-| `/echo` | `.text(value)` | Emit text, or pass piped input through |
-| `/read(path)` | none | Read file bytes |
-| `/write(path)` | `.append` | Write piped bytes to a file |
-| `/exec(command)` | `.verbose` | Run `sh -c`, capture output, optionally mirror stderr |
-| `/find(pattern)` | `.content(value)` | Match files, optionally report matching lines |
-| `/obfsck` | `.level(value)` | Redact text at `minimal`, `standard`, or `paranoid` level |
+| Command          | Accepted method   | Behavior                                                  |
+| ---------------- | ----------------- | --------------------------------------------------------- |
+| `/echo`          | `.text(value)`    | Emit text, or pass piped input through                    |
+| `/read(path)`    | none              | Read file bytes                                           |
+| `/write(path)`   | `.append`         | Write piped bytes to a file                               |
+| `/exec(command)` | `.verbose`        | Run `sh -c`, capture output, optionally mirror stderr     |
+| `/find(pattern)` | `.content(value)` | Match files, optionally report matching lines             |
+| `/obfsck`        | `.level(value)`   | Redact text at `minimal`, `standard`, or `paranoid` level |
 
 The registry rejects methods that are not declared by the selected command. `/find` implements
-`*`, `**`, and `?` matching internally. `/exec` is the only builtin that starts a subprocess.
+`*`, `**`, and `?` matching internally. `/exec` is the only builtin that starts a subprocess,
+and requires the opt-in `exec` feature (default off; the `slash` CLI enables it).
 
 ## Example
 
@@ -77,9 +78,9 @@ variable resolution, and `examples/output_sink.rs` for replacing redirect I/O.
 
 ## Features
 
-| Feature | Default | Effect |
-| --- | --- | --- |
-| `obfsck` | yes | Adds the `/obfsck` builtin through the optional `obfsck-lib` dependency |
+| Feature  | Default | Effect                                                                  |
+| -------- | ------- | ----------------------------------------------------------------------- |
+| `obfsck` | yes     | Adds the `/obfsck` builtin through the optional `obfsck-lib` dependency |
 
 Build and test the smaller builtin set with:
 

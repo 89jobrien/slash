@@ -29,6 +29,16 @@ fn main() {
     let result = executor.execute(&read_prog).expect("read failed");
     print_output("read back", result);
 
+    conditional_sections(&executor);
+
+    let _ = std::fs::remove_file(&tmp);
+    println!("\nDone.");
+}
+
+/// Conditional demos need a soft-failing command; `/exec` is the only
+/// builtin that soft-fails, and it requires the opt-in `exec` feature.
+#[cfg(feature = "exec")]
+fn conditional_sections(executor: &Executor<CommandRegistry>) {
     // --- Conditional: &&  (only runs second command if first succeeds) ---
     let cond = parse("/exec(true) && /echo(first succeeded)").expect("parse failed");
     let result = executor.execute(&cond).expect("execution failed");
@@ -38,9 +48,11 @@ fn main() {
     let or_prog = parse("/exec(false) || /echo(fallback ran)").expect("parse failed");
     let result = executor.execute(&or_prog).expect("execution failed");
     print_output("fallback ||", result);
+}
 
-    let _ = std::fs::remove_file(&tmp);
-    println!("\nDone.");
+#[cfg(not(feature = "exec"))]
+fn conditional_sections(_executor: &Executor<CommandRegistry>) {
+    println!("\n[conditional &&/||] skipped: /exec requires the `exec` feature");
 }
 
 fn print_output(label: &str, val: Option<PipeValue>) {

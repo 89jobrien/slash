@@ -1,7 +1,9 @@
 # Builtin Commands
 
-Both `CommandRegistry` constructors install the bundled commands. Five are always available;
-`/obfsck` is controlled by the default `obfsck` feature.
+Both `CommandRegistry` constructors install the bundled commands. Four are always available
+(`/echo`, `/read`, `/write`, `/find`); `/obfsck` is controlled by the default `obfsck` feature,
+and `/exec` requires the opt-in `exec` feature (default off — the `slash` CLI enables it
+explicitly; see the 2026-12-14 amendment in the harden-then-host design doc).
 
 ## `/echo`
 
@@ -41,7 +43,9 @@ when its primary path or pipe input is absent.
 stdout and stderr. `.verbose` writes captured stderr to parent stderr after the child exits; it is
 not real-time streaming. The exit status becomes the soft success value used by conditionals.
 
-This is the only builtin that spawns a process. Use it only with trusted input.
+This is the only builtin that spawns a process. Use it only with trusted input. It sits behind
+the `exec` feature because an opaque shell string bypasses observer/policy ports; hosts opt in
+explicitly rather than receiving it by default.
 
 ## `/find`
 

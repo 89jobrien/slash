@@ -17,4 +17,4 @@ path = "src/main.rs"
 [dependencies]
 obfsck = { version = "0.1.0", git = "https://github.com/89jobrien/obfsck" }
 serde_json = { workspace = true }
-slash-lib = { workspace = true } #unified
+slash-lib = { workspace = true, features = ["exec"] } #unified
