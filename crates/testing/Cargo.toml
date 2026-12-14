@@ -4,8 +4,8 @@ version = "0.2.0"
 edition = "2021"
 description = "Proptest strategies and harness configuration for testing slash-command language parsers"
 readme = "../../README.md"
-license = "MIT OR Apache-2.0"
-repository = "https://github.com/89jobrien/slash"
+license = { workspace = true }
+repository = { workspace = true }
 keywords = ["testing", "proptest", "slash", "command"]
 categories = ["development-tools::testing"]
 rust-version.workspace = true
