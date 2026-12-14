@@ -50,8 +50,24 @@ pub fn lex_with_limits(input: &str, limits: &ParseLimits) -> Result<Vec<SpannedT
     let raw_tokens = split_respecting_parens(input, limits.max_paren_depth)?;
     raw_tokens
         .into_iter()
-        .map(|(s, span)| classify(&s).map(|token| SpannedToken { token, span }))
+        .map(|(s, span)| {
+            classify(&s)
+                .map(|token| SpannedToken { token, span })
+                .map_err(|e| offset_classify_error(e, span.start))
+        })
         .collect()
+}
+
+/// `classify` error spans (from `segment`) are relative to the token text;
+/// shift them by the token's source offset.
+fn offset_classify_error(err: ParseError, by: usize) -> ParseError {
+    match err {
+        ParseError::UnclosedVariable { token, span } => ParseError::UnclosedVariable {
+            token,
+            span: Span::new(span.start + by, span.end + by),
+        },
+        other => other,
+    }
 }
 
 fn classify(s: &str) -> Result<Token, ParseError> {

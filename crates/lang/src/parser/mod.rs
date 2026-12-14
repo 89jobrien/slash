@@ -101,14 +101,14 @@ pub fn parse_with_limits(input: &str, limits: &ParseLimits) -> Result<Program, P
     if input.len() > limits.max_source_bytes {
         return Err(ParseError::LimitExceeded {
             kind: crate::parser::errors::LimitKind::SourceBytes,
-            span: Span::new(0, 0),
+            span: Span::new(limits.max_source_bytes, input.len()),
         });
     }
     let tokens = lexer::lex_with_limits(input, limits)?;
     if tokens.len() > limits.max_tokens {
         return Err(ParseError::LimitExceeded {
             kind: crate::parser::errors::LimitKind::Tokens,
-            span: Span::new(0, 0),
+            span: tokens[limits.max_tokens].span,
         });
     }
     if tokens.is_empty() {
@@ -221,12 +221,12 @@ pub fn parse_with_limits(input: &str, limits: &ParseLimits) -> Result<Program, P
                 let target = match target_token {
                     Token::Word(w) => w.clone(),
                     Token::Command(c) => c.clone(),
-                    Token::VarRef(k) => format_varref(k),
+                    Token::VarRef(k) => format_varref_braced(k),
                     Token::Interpolated(segs) => segs
                         .iter()
                         .map(|s| match s {
                             segment::Segment::Literal(l) => l.clone(),
-                            segment::Segment::VarRef(k) => format_varref(k),
+                            segment::Segment::VarRef(k) => format_varref_braced(k),
                         })
                         .collect(),
                     _ => {
@@ -405,6 +405,13 @@ fn push_pipeline(
 
 fn format_varref(key: &str) -> String {
     format!("${key}")
+}
+
+/// Braced reconstruction for redirect targets: preserves the variable
+/// boundary when the target is re-segmented at resolution time
+/// (`${DIR}suffix` must not collapse into `$DIRsuffix`).
+fn format_varref_braced(key: &str) -> String {
+    format!("${{{key}}}")
 }
 
 fn token_str(token: &Token) -> String {

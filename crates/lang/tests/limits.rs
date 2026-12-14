@@ -1,6 +1,7 @@
 //! Tests for parser resource limits.
 
 use slash_lang::parser::errors::{LimitKind, ParseError};
+use slash_lang::parser::span::Span;
 use slash_lang::parser::{parse_with_limits, ParseLimits};
 
 fn tight() -> ParseLimits {
@@ -23,6 +24,7 @@ fn source_bytes_limit() {
             ..
         }
     ));
+    assert_eq!(err.span(), Span::new(10, 18));
 }
 
 fn roomy() -> ParseLimits {
@@ -78,6 +80,8 @@ fn tokens_limit() {
             ..
         }
     ));
+    // First excess token is `/b` at bytes 5..7.
+    assert_eq!(err.span(), Span::new(5, 7));
 }
 
 #[test]

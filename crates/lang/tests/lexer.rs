@@ -1,5 +1,6 @@
 //! Tests whitespace tokenization and operator and redirection classification.
 
+use slash_lang::parser::errors::ParseError;
 use slash_lang::parser::lexer::{lex, SpannedToken, Token};
 use slash_lang::parser::span::Span;
 
@@ -60,4 +61,13 @@ fn classifies_operators_and_redirections() {
             Token::Word("log".to_string()),
         ]
     );
+}
+
+#[test]
+fn unclosed_variable_span_is_source_offset() {
+    let err = lex("/echo ${UNCLOSED").unwrap_err();
+    assert!(matches!(
+        err,
+        ParseError::UnclosedVariable { .. } if err.span() == Span::new(6, 16)
+    ));
 }
