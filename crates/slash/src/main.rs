@@ -61,7 +61,7 @@ fn main() {
 
     if cmd_args.is_empty() {
         eprint!("{USAGE}");
-        eprintln!("  e.g. slash '/read(Cargo.toml) | /echo'");
+        eprintln!("  e.g. slash '/read(Cargo.toml) | /write(copy.toml)'");
         eprintln!("  env: SLASH_REDACT=1 for auto-redaction");
         std::process::exit(1);
     }
