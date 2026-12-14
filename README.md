@@ -1,5 +1,4 @@
 <!-- cargo-rail-ci badge start -->
-
 [![cargo-rail-ci](https://github.com/89jobrien/slash/actions/workflows/cargo-rail-ci.yml/badge.svg?branch=main&event=push)](https://github.com/89jobrien/slash/actions/workflows/cargo-rail-ci.yml)
 <!-- cargo-rail-ci badge end -->
 
